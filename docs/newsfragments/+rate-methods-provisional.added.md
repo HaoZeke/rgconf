@@ -1,0 +1,1 @@
+Provisional `rate.capnp` with `HyperplaneTiConfig`, the fixed or restricted plane and the settings of lambda thermodynamic integration that the rgflux C surface reads as bytes. The layout is under review and may change; it is not reached from `rgconf.capnp` or the catalog yet.
