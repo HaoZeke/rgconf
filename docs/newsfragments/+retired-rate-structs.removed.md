@@ -1,0 +1,1 @@
+The fixed-normal `OhTstConfig`, the flat `PafiConfig` and `BennettChandlerConfig`, and their patches are removed from `dynamics.capnp`. Their `RgConf` and `RgConfPatch` ordinals are retired as `Void` fields, so bytes written with them are never read as the `rate.capnp` types.

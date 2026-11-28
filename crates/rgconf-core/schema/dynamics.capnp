@@ -6,11 +6,13 @@ using Conv = import "convergence.capnp";
 using Opt = import "optimizer.capnp";
 
 # Unified dynamics, thermostat, vibrational Hessian/prefactor, instanton,
-# rare-event flux (OH-TST, PAFI, FFS, Bennett-Chandler), and long-timescale
-# state-to-state kinetics schema.
+# forward flux sampling, and long-timescale state-to-state kinetics schema.
+# OH-TST, PAFI and Bennett-Chandler live in rate.capnp, which imports this
+# file; this file does not import rate.capnp.
 # DynamicsConfig.thermostat is the single primary authority for MD thermostatting
-# (there is no duplicate top-level RgConf.thermostat field); OhTstConfig, PafiConfig,
-# and FfsConfig inherit from DynamicsConfig.thermostat via ThermostatPatch when unset.
+# (there is no duplicate top-level RgConf.thermostat field); FfsConfig and the
+# engine variants of rate.capnp inherit from DynamicsConfig.thermostat via
+# ThermostatPatch when unset.
 
 enum ThermostatKind {
   none @0;
@@ -332,59 +334,6 @@ struct LinebPatch {
   resultCache @19 :Common.OptText;
 }
 
-struct OhTstConfig {
-  temperatureK @0 :Float64 = 300.0 $Common.mutability(betweenStepsWithHook) $Common.meta(dimension = temperature, unit = kelvin);
-  numQuadratureNodes @1 :UInt16 = 8 $Common.mutability(restartOnly);
-  quadratureRadiusAngstrom @2 :Float64 = 0.5 $Common.mutability(betweenStepsWithHook) $Common.meta(dimension = length, unit = angstrom);
-  timeStepFs @3 :Float64 = 1.0 $Common.mutability(mutableLive) $Common.meta(dimension = time, unit = femtosecond);
-  equilibrationSteps @4 :UInt32 = 100 $Common.mutability(mutableLive);
-  productionSteps @5 :UInt32 = 500 $Common.mutability(mutableLive);
-  decorrelationStride @6 :UInt32 = 10 $Common.mutability(mutableLive);
-  recrossingSteps @7 :UInt32 = 100 $Common.mutability(mutableLive);
-  recrossingTrajectories @8 :UInt32 = 20 $Common.mutability(mutableLive);
-  harmonicMatchTolerance @9 :Float64 = 0.05 $Common.mutability(mutableLive);
-  blockCount @10 :UInt16 = 5 $Common.mutability(mutableLive);
-  bootstrapResamples @11 :UInt32 = 200 $Common.mutability(mutableLive);
-  # Optional override over DynamicsConfig.thermostat; resolved from DynamicsConfig.thermostat when unset.
-  thermostatOverride @12 :ThermostatPatch;
-}
-
-struct OhTstPatch {
-  temperatureK @0 :Common.OptFloat64;
-  numQuadratureNodes @1 :Common.OptUInt16;
-  quadratureRadiusAngstrom @2 :Common.OptFloat64;
-  timeStepFs @3 :Common.OptFloat64;
-  equilibrationSteps @4 :Common.OptUInt32;
-  productionSteps @5 :Common.OptUInt32;
-  decorrelationStride @6 :Common.OptUInt32;
-  recrossingSteps @7 :Common.OptUInt32;
-  recrossingTrajectories @8 :Common.OptUInt32;
-  harmonicMatchTolerance @9 :Common.OptFloat64;
-  blockCount @10 :Common.OptUInt16;
-  bootstrapResamples @11 :Common.OptUInt32;
-  thermostatOverride @12 :ThermostatPatch;
-}
-
-struct PafiConfig {
-  temperatureK @0 :Float64 = 300.0 $Common.mutability(betweenStepsWithHook) $Common.meta(dimension = temperature, unit = kelvin);
-  numHyperplanes @1 :UInt16 = 10 $Common.mutability(restartOnly);
-  equilibrationStepsPerPlane @2 :UInt32 = 200 $Common.mutability(mutableLive);
-  productionStepsPerPlane @3 :UInt32 = 1000 $Common.mutability(mutableLive);
-  timeStepFs @4 :Float64 = 1.0 $Common.mutability(mutableLive) $Common.meta(dimension = time, unit = femtosecond);
-  thermostatOverride @5 :ThermostatPatch;
-  bootstrapResamples @6 :UInt32 = 200 $Common.mutability(mutableLive);
-}
-
-struct PafiPatch {
-  temperatureK @0 :Common.OptFloat64;
-  numHyperplanes @1 :Common.OptUInt16;
-  equilibrationStepsPerPlane @2 :Common.OptUInt32;
-  productionStepsPerPlane @3 :Common.OptUInt32;
-  timeStepFs @4 :Common.OptFloat64;
-  thermostatOverride @5 :ThermostatPatch;
-  bootstrapResamples @6 :Common.OptUInt32;
-}
-
 struct FfsConfig {
   temperatureK @0 :Float64 = 300.0 $Common.mutability(betweenStepsWithHook) $Common.meta(dimension = temperature, unit = kelvin);
   lambdaInterfaces @1 :List(Float64) $Common.mutability(restartOnly);
@@ -401,24 +350,6 @@ struct FfsPatch {
   basinEscapeSteps @3 :Common.OptUInt32;
   timeStepFs @4 :Common.OptFloat64;
   thermostatOverride @5 :ThermostatPatch;
-}
-
-struct BennettChandlerConfig {
-  temperatureK @0 :Float64 = 300.0 $Common.mutability(betweenStepsWithHook) $Common.meta(dimension = temperature, unit = kelvin);
-  numTrajectories @1 :UInt32 = 100 $Common.mutability(mutableLive);
-  halfTrajectorySteps @2 :UInt32 = 200 $Common.mutability(mutableLive);
-  timeStepFs @3 :Float64 = 1.0 $Common.mutability(mutableLive) $Common.meta(dimension = time, unit = femtosecond);
-  plateauWindowStartStep @4 :UInt32 = 50 $Common.mutability(mutableLive);
-  plateauWindowEndStep @5 :UInt32 = 200 $Common.mutability(mutableLive);
-}
-
-struct BennettChandlerPatch {
-  temperatureK @0 :Common.OptFloat64;
-  numTrajectories @1 :Common.OptUInt32;
-  halfTrajectorySteps @2 :Common.OptUInt32;
-  timeStepFs @3 :Common.OptFloat64;
-  plateauWindowStartStep @4 :Common.OptUInt32;
-  plateauWindowEndStep @5 :Common.OptUInt32;
 }
 
 struct ProcessSearchConfig {

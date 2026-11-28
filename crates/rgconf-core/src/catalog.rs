@@ -33,6 +33,7 @@ const SCHEMA_FILES: &[(&str, &str)] = &[
         "dynamics.capnp",
         include_str!("../schema/dynamics.capnp"),
     ),
+    ("rate.capnp", include_str!("../schema/rate.capnp")),
     (
         "provenance.capnp",
         include_str!("../schema/provenance.capnp"),

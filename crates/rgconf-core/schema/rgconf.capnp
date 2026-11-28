@@ -10,6 +10,7 @@ using MinMode = import "minmode.capnp";
 using Surrogate = import "surrogate.capnp";
 using Pot = import "potential.capnp";
 using Dyn = import "dynamics.capnp";
+using Rate = import "rate.capnp";
 using Prov = import "provenance.capnp";
 
 # Root rgconf resolved configuration (`RgConf`) and presence-aware input patch
@@ -19,7 +20,8 @@ using Prov = import "provenance.capnp";
 #   1. No top-level `RgConf.refine`: minimization handoff lives in `optimizer.handoff`,
 #      band refinement lives in `band.refine`, and saddle refinement lives in `saddleSearch.refine`.
 #   2. No top-level `RgConf.thermostat`: molecular dynamics thermostatting lives in
-#      `dynamics.thermostat`, and flux methods (`ohTst`, `pafi`, `ffs`) hold `ThermostatPatch`
+#      `dynamics.thermostat`, and flux methods (`ffs` and the engine variants of `ohTst`, `pafi`,
+#      `bennettChandler`) hold `ThermostatPatch`
 #      overrides that inherit from `dynamics.thermostat` when unset.
 #   3. No redundant `potential.kind`: the active union discriminant on `Pot.PotentialConfig`
 #      is the sole authority for the potential backend.
@@ -219,10 +221,12 @@ struct RgConf {
   hessian @15 :Dyn.HessianConfig;
   prefactor @16 :Dyn.PrefactorConfig;
   instanton @17 :Dyn.InstantonConfig;
-  ohTst @18 :Dyn.OhTstConfig;
-  pafi @19 :Dyn.PafiConfig;
+  # Retired: the fixed-normal OH-TST and flat PAFI configs of dynamics.capnp.
+  # Their ordinals stay unused so old bytes are never read as rate.capnp types.
+  retiredOhTst @18 :Void;
+  retiredPafi @19 :Void;
   ffs @20 :Dyn.FfsConfig;
-  bennettChandler @21 :Dyn.BennettChandlerConfig;
+  retiredBennettChandler @21 :Void;
   processSearch @22 :Dyn.ProcessSearchConfig;
   akmc @23 :Dyn.AkmcConfig;
   kdb @24 :Dyn.KdbConfig;
@@ -246,6 +250,15 @@ struct RgConf {
   extensions @39 :List(ThirdPartyExtension);
   # Fixed-energy LI-NEB (eOn [Lineb] / lineb_options_t). Appended; prior ordinals stay put.
   lineb @40 :Dyn.LinebConfig;
+  # Rate methods (rate.capnp), at ordinals above every earlier field.
+  ohTst @41 :Rate.OhTstConfig;
+  pafi @42 :Rate.PafiConfig;
+  bennettChandler @43 :Rate.BennettChandlerConfig;
+  hyperplaneTi @44 :Rate.HyperplaneTiConfig;
+  # Version of the rate.capnp layout. Writers set 1; the loader rejects 0
+  # when any rate member is present, so bytes from before the rate layout
+  # are refused rather than read.
+  rateSchema @45 :UInt16 = 0 $Common.mutability(restartOnly);
 }
 
 # Namespaced parameter a third party adds without forking RgConf ordinals.
@@ -277,13 +290,18 @@ struct RgConfPatch {
   hessian @14 :Dyn.HessianPatch;
   prefactor @15 :Dyn.PrefactorPatch;
   instanton @16 :Dyn.InstantonPatch;
-  ohTst @17 :Dyn.OhTstPatch;
-  pafi @18 :Dyn.PafiPatch;
+  retiredOhTst @17 :Void;
+  retiredPafi @18 :Void;
   ffs @19 :Dyn.FfsPatch;
-  bennettChandler @20 :Dyn.BennettChandlerPatch;
+  retiredBennettChandler @20 :Void;
   processSearch @21 :Dyn.ProcessSearchPatch;
   debug @22 :DebugPatch;
   conIo @23 :ConIoPatch;
   extensions @24 :List(ThirdPartyExtension);
   lineb @25 :Dyn.LinebPatch;
+  ohTst @26 :Rate.OhTstPatch;
+  pafi @27 :Rate.PafiPatch;
+  bennettChandler @28 :Rate.BennettChandlerPatch;
+  hyperplaneTi @29 :Rate.HyperplaneTiPatch;
+  rateSchema @30 :Common.OptUInt16;
 }
