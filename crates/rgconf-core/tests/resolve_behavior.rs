@@ -967,6 +967,90 @@ fn orca_arm_resolves_from_toml() {
     );
 }
 
+/// A stochastic energy travels with its standard error and sample count,
+/// and a backend without forces says so. The members sit after the ones a
+/// minor 4 peer compiled, so such a peer reads and writes the old layout
+/// and a newer reader sees the defaults.
+#[test]
+fn stochastic_energy_members_follow_the_minor_4_layout() {
+    let schema = include_str!("../schema/potential.capnp");
+    for line in [
+        "  forceEvalCount @32 :UInt64 = 1;",
+        "  energyUncertainty @33 :Float64 = 0;",
+        "  energySamples @34 :UInt64 = 0;",
+        "  forcesValid @35 :Bool = true;",
+        "  buildRevision  @19 :Text;",
+        "  energyStochastic @20 :Bool = false;",
+        "    orca      @31 :ORCAParams;",
+        "    qmcpack   @32 :QmcpackParams;",
+    ] {
+        assert!(schema.contains(line), "missing {line}");
+    }
+    let start = schema.find("struct QmcpackParams {").expect("QmcpackParams");
+    let body = &schema[start..];
+    let body = &body[..body.find("\n}\n").expect("end of QmcpackParams")];
+    let fields: Vec<&str> = body
+        .lines()
+        .skip(1)
+        .map(|line| line.split('#').next().expect("line").trim())
+        .filter(|line| !line.is_empty())
+        .collect();
+    assert_eq!(
+        fields,
+        [
+            "command          @0 :List(Text);",
+            "deckTemplatePath @1 :Text;",
+            "method           @2 :Text = \"dmc\";",
+            "walkers          @3 :UInt32 = 0;",
+            "timeStep         @4 :Float64 = 0;",
+            "targetEnergyUncertainty @5 :Float64 = 0;",
+            "maxBlocks        @6 :UInt32 = 0;",
+            "equilibrationBlocks @7 :UInt32 = 0;",
+            "energyUnit       @8 :Text = \"hartree\";",
+            "workDir          @9 :Text = \"\";",
+            "orbitalFileTemplate @10 :Text = \"\";",
+        ]
+    );
+}
+
+#[test]
+fn qmcpack_arm_resolves_from_toml() {
+    let cat = catalog().expect("catalog");
+    for key in [
+        "potential.qmcpack.command",
+        "potential.qmcpack.deckTemplatePath",
+        "potential.qmcpack.method",
+        "potential.qmcpack.walkers",
+        "potential.qmcpack.timeStep",
+        "potential.qmcpack.targetEnergyUncertainty",
+        "potential.qmcpack.maxBlocks",
+        "potential.qmcpack.equilibrationBlocks",
+        "potential.qmcpack.energyUnit",
+        "potential.qmcpack.workDir",
+        "potential.qmcpack.orbitalFileTemplate",
+    ] {
+        assert!(cat.get(key).is_some(), "catalog missing {key}");
+    }
+    let toml = "[potential]\narm = \"qmcpack\"\n\n[potential.qmcpack]\ndeckTemplatePath = \"dmc.in.xml\"\nmethod = \"vmc\"\nwalkers = 512\n";
+    let mut resolver = Resolver::new(Profile::RgconfCanonical);
+    resolver
+        .merge_toml(ConfigLayer::JobConfigFile, toml, "job.toml")
+        .expect("qmcpack configuration");
+    let resolution = resolver.resolve().expect("resolved qmcpack arm");
+    assert_eq!(
+        field(&resolution, "potential.arm").value.to_string(),
+        "qmcpack"
+    );
+    assert_eq!(
+        field(&resolution, "potential.qmcpack.method").value.to_string(),
+        "vmc"
+    );
+    assert_eq!(
+        field(&resolution, "potential.qmcpack.walkers").value,
+        ParamValue::Int(512)
+    );
+}
+
 fn capabilities_operation_ordinals(schema: &str) -> Vec<(&str, u16)> {
     let start = schema
         .find("enum Operation {")
@@ -1010,7 +1094,7 @@ fn capabilities_operation_neighbors_is_ordinal_11() {
         ("neighbors", 11),
     ];
     assert_eq!(capabilities_operation_ordinals(schema), expected);
-    assert!(schema.contains("const protocolMinor :UInt16 = 4;"));
+    assert!(schema.contains("const protocolMinor :UInt16 = 5;"));
     assert!(schema.contains(
         "neighbours @13 (fip :ForceInput, request :NeighborRequest) -> (neighbors :NeighborList);"
     ));
