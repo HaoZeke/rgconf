@@ -999,7 +999,7 @@ fn stochastic_energy_members_follow_the_minor_4_layout() {
         fields,
         [
             "command          @0 :List(Text);",
-            "deckTemplatePath @1 :Text;",
+            "systemTemplatePath @1 :Text;",
             "method           @2 :Text = \"dmc\";",
             "walkers          @3 :UInt32 = 0;",
             "timeStep         @4 :Float64 = 0;",
@@ -1009,6 +1009,9 @@ fn stochastic_energy_members_follow_the_minor_4_layout() {
             "energyUnit       @8 :Text = \"hartree\";",
             "workDir          @9 :Text = \"\";",
             "orbitalFileTemplate @10 :Text = \"\";",
+            "sectionTemplatePath @11 :Text;",
+            "blocksPerSection @12 :UInt32 = 0;",
+            "stepsPerBlock    @13 :UInt32 = 0;",
         ]
     );
 }
@@ -1018,7 +1021,10 @@ fn qmcpack_arm_resolves_from_toml() {
     let cat = catalog().expect("catalog");
     for key in [
         "potential.qmcpack.command",
-        "potential.qmcpack.deckTemplatePath",
+        "potential.qmcpack.systemTemplatePath",
+        "potential.qmcpack.sectionTemplatePath",
+        "potential.qmcpack.blocksPerSection",
+        "potential.qmcpack.stepsPerBlock",
         "potential.qmcpack.method",
         "potential.qmcpack.walkers",
         "potential.qmcpack.timeStep",
@@ -1031,7 +1037,7 @@ fn qmcpack_arm_resolves_from_toml() {
     ] {
         assert!(cat.get(key).is_some(), "catalog missing {key}");
     }
-    let toml = "[potential]\narm = \"qmcpack\"\n\n[potential.qmcpack]\ndeckTemplatePath = \"dmc.in.xml\"\nmethod = \"vmc\"\nwalkers = 512\n";
+    let toml = "[potential]\narm = \"qmcpack\"\n\n[potential.qmcpack]\nsystemTemplatePath = \"system.xml\"\nsectionTemplatePath = \"dmc.xml\"\nmethod = \"vmc\"\nwalkers = 512\n";
     let mut resolver = Resolver::new(Profile::RgconfCanonical);
     resolver
         .merge_toml(ConfigLayer::JobConfigFile, toml, "job.toml")
