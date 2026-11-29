@@ -1,0 +1,1 @@
+The band spring config has ~ewEnergyReference~ (TOML ~band.energy_reference~, CLI ~--energy-reference~): ~higherEndpoint~ (default) or ~lowerEndpoint~, the endpoint energy the energy-weighted spring rule measures from.
