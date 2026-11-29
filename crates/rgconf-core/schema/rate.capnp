@@ -1,11 +1,13 @@
 # Copyright 2023--present rgconf developers
 @0xd782940f9a21b30c;
 
-# PROVISIONAL. Rate-method configs for the methods that live in rgflux:
-# PAFI, Bennett-Chandler, OH-TST and hyperplane thermodynamic
-# integration. The layout is reviewed but unreleased. Until the first
-# release that carries this file, ordinals and defaults may still change;
-# after it, fields are only appended.
+# Rate-method configs for the methods that live in rgflux: PAFI
+# (PafiConfig), Bennett-Chandler (BennettChandlerConfig), OH-TST
+# (OhTstConfig) and hyperplane thermodynamic integration
+# (HyperplaneTiConfig), each with its patch struct. The layout went
+# through two independent reviews before it was wired into RgConf. The
+# ordinals, ids and defaults below are the wire contract: fields are only
+# appended.
 #
 # Layout rules, which every struct below follows.
 #
