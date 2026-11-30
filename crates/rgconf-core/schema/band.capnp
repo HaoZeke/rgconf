@@ -69,6 +69,21 @@ struct OptSpringKind {
   }
 }
 
+# The endpoint energy E_ref of the energy-weighted spring rule.
+# higherEndpoint leaves every segment at or below both endpoints soft;
+# lowerEndpoint already stiffens a segment between the two endpoint energies.
+enum EnergyReference {
+  higherEndpoint @0;
+  lowerEndpoint @1;
+}
+
+struct OptEnergyReference {
+  union {
+    unset @0 :Void;
+    value @1 :EnergyReference;
+  }
+}
+
 struct SpringConfig {
   kind @0 :SpringKind = uniform $Common.mutability(betweenStepsWithHook) $Common.meta(
     aliases = [
@@ -124,6 +139,11 @@ struct SpringConfig {
   );
   elasticBandScale @10 :Float64 = 0.1 $Common.mutability(betweenStepsWithHook);
   restorePerpendicularSpringWhenNoCi @11 :Bool = false $Common.mutability(betweenStepsWithHook);
+  ewEnergyReference @12 :EnergyReference = higherEndpoint $Common.mutability(betweenStepsWithHook) $Common.meta(
+    aliases = [(format = "toml", section = "band", key = "energy_reference")],
+    cliFlags = ["--energy-reference"],
+    applicability = "band.spring.kind == energyWeighted"
+  );
 }
 
 struct SpringPatch {
@@ -139,6 +159,7 @@ struct SpringPatch {
   omKMax @9 :Common.OptFloat64;
   elasticBandScale @10 :Common.OptFloat64;
   restorePerpendicularSpringWhenNoCi @11 :Common.OptBool;
+  ewEnergyReference @12 :OptEnergyReference;
 }
 
 enum PeakSelectionPolicy {
