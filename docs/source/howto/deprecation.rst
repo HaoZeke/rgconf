@@ -46,6 +46,8 @@ Keys, INI and TOML aliases and the resolved ``potential.arm`` value are names, s
 
 The ``orca`` arm (``PotentialConfig`` 31, ``PotentialSpec`` 7) with ``ORCAParams`` is the configuration of the ``orcac`` engine shim.
 
+The ``qmcpack`` arm (``PotentialConfig`` 32) with ``QmcpackParams`` is the configuration of the ``qmcpackc`` engine shim, which runs QMCPACK either as a child process for each section or in the calling process with the system kept loaded between sections. Its reply carries ``PotentialResult.energyUncertainty`` (33), ``energySamples`` (34) and ``forcesValid`` (35) set to false, and its ``Capabilities`` set ``energyStochastic`` (20).
+
 
 Defaults must agree
 ===================
