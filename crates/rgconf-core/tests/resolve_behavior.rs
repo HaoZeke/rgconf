@@ -1053,7 +1053,7 @@ fn qmcpack_arm_resolves_from_toml() {
     );
     assert_eq!(
         field(&resolution, "potential.qmcpack.walkers").value,
-        ParamValue::Int(512)
+        ParamValue::Uint(512)
     );
 }
 
