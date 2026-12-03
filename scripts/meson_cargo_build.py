@@ -1,6 +1,7 @@
 # Copyright 2023--present rgconf developers
 """Build the rgconf C ABI with cargo and copy the shared and static libraries."""
 
+import os
 import shutil
 import subprocess
 import sys
@@ -9,6 +10,7 @@ from pathlib import Path
 
 def main() -> None:
     cargo, source, target, profile, shared_name, static_name, out_shared, out_static = sys.argv[1:9]
+    target = os.environ.get("CARGO_TARGET_DIR", target)
     command = [
         cargo,
         "build",
