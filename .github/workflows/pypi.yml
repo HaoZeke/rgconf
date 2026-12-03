@@ -9,6 +9,10 @@ on:
         description: Existing release tag to publish
         type: string
         required: true
+      source_only:
+        description: Publish the tested source distribution independently of platform wheels
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -41,6 +45,8 @@ jobs:
           python -m pip install maturin==1.16.0
           (cd python && maturin sdist --out ../dist)
           test -f "dist/rgconf-$version.tar.gz"
+          python -m pip install "dist/rgconf-$version.tar.gz"
+          python -c "from rgconf import resolve_lineb_ini_fields; assert resolve_lineb_ini_fields('eonLegacyIni', '[Lineb]\nenergy = 0.25\n')['lineb.energyEv'] == 0.25"
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -49,6 +55,7 @@ jobs:
           if-no-files-found: error
 
   wheels:
+    if: ${{ !inputs.source_only }}
     needs: sdist
     strategy:
       fail-fast: false
@@ -84,6 +91,9 @@ jobs:
 
   publish:
     needs: [sdist, wheels]
+    if: >-
+      always() && !cancelled() && needs.sdist.result == 'success' &&
+      (needs.wheels.result == 'success' || (inputs.source_only && needs.wheels.result == 'skipped'))
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
@@ -103,6 +113,7 @@ jobs:
         run: |
           cd dist
           export LC_ALL=C
+          shopt -s nullglob
           sha256sum *.whl *.tar.gz | sort > expected.sha256
           for attempt in {1..12}; do
             if curl -fsS "https://pypi.org/pypi/rgconf/$VERSION/json" -o published.json &&
