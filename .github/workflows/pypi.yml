@@ -76,6 +76,9 @@ jobs:
           CIBW_TEST_COMMAND: >-
             python -c "from rgconf import resolve_ini_fields; assert resolve_ini_fields('eonLegacyIni', '[Lineb]\ninterpolated_force_clock = true\n')['lineb.interpolatedForceClock'] is True"
         run: |
+          if [[ "$RUNNER_OS" == macOS && "$RUNNER_ARCH" == X64 ]]; then
+            export MACOSX_DEPLOYMENT_TARGET=10.12
+          fi
           python -m pip install cibuildwheel==3.3.1
           python -m cibuildwheel dist/*.tar.gz --output-dir wheelhouse
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
