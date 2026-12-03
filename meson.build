@@ -36,6 +36,7 @@ rgconf_cargo = custom_target(
     install: true,
     install_dir: get_option('libdir'),
     build_by_default: true,
+    build_always_stale: true,
 )
 
 install_headers('include/rgconf.h')
@@ -43,6 +44,6 @@ install_headers('include/rgconf.h')
 import('pkgconfig').generate(
     name: 'rgconf',
     description: 'Shared parameter resolver C ABI',
-    libraries: ['-lrgconf_c_abi'],
+    libraries: ['-L${libdir}', '-lrgconf_c_abi'],
     version: meson.project_version(),
 )

@@ -12,6 +12,7 @@ def main() -> None:
     command = [
         cargo,
         "build",
+        "--locked",
         "-p",
         "rgconf-c-abi",
         "--manifest-path",
