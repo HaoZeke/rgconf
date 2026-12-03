@@ -53,7 +53,10 @@ struct GpridgeBandExtensions {
     cliFlags = ["--irc-saddle-hessian"]
   );
   maxInnerIterations @2 :Common.CountLimit $Common.mutability(mutableLive) $Common.meta(
-    aliases = [(format = "toml", section = "band", key = "max_inner_iter")],
+    aliases = [
+      (format = "toml", section = "band", key = "max_inner_iter"),
+      (format = "ini", section = "band", key = "max_inner_iter")
+    ],
     cliFlags = ["--neb-max-inner-iter"]
   );
   endpointAssign @3 :Bool = true $Common.mutability(restartOnly) $Common.meta(

@@ -48,7 +48,16 @@ pub struct Assignment {
 }
 
 pub fn parse_ini(text: &str, path: &str) -> Result<Vec<Assignment>, Error> {
+    parse_ini_with_scope(text, path, false)
+}
+
+pub fn parse_lineb_ini(text: &str, path: &str) -> Result<Vec<Assignment>, Error> {
+    parse_ini_with_scope(text, path, true)
+}
+
+fn parse_ini_with_scope(text: &str, path: &str, scoped: bool) -> Result<Vec<Assignment>, Error> {
     let cat = catalog()?;
+    let names = scoped.then(|| lineb_names(cat));
     let mut section = String::new();
     let mut out = Vec::new();
     for (index, line) in text.lines().enumerate() {
@@ -72,7 +81,11 @@ pub fn parse_ini(text: &str, path: &str) -> Result<Vec<Assignment>, Error> {
         };
         let key = raw_key.trim();
         let value = parse_scalar(raw_value.trim());
-        push_named(cat, "ini", &section, key, value, path, line_no, &mut out)?;
+        if let Some(names) = &names {
+            lineb_assignment(names, &section, key, value, path, line_no, &mut out)?;
+        } else {
+            push_named(cat, "ini", &section, key, value, path, line_no, &mut out)?;
+        }
     }
     Ok(out)
 }
@@ -84,19 +97,48 @@ pub fn parse_lineb_sections(text: &str, path: &str) -> Result<Vec<Assignment>, E
     let cat = catalog()?;
     let document: serde_json::Map<String, Json> = serde_json::from_str(text)
         .map_err(|e| Error::located(path, e.line() as u32, e.column() as u32, "", e.to_string()))?;
-    let groups = [
-        "lineb",
-        "surrogateGp",
-        "acquisition",
-        "trust",
-        "uncertainty",
-    ];
+    let names = lineb_names(cat);
+    let mut out = Vec::new();
+    for (section, fields) in document {
+        let owned = LINEB_GROUPS
+            .iter()
+            .any(|group| section.eq_ignore_ascii_case(group));
+        let Some(fields) = fields.as_object() else {
+            if owned {
+                return Err(Error::located(
+                    path,
+                    1,
+                    1,
+                    &section,
+                    "expected a section object",
+                ));
+            }
+            continue;
+        };
+        for (key, value) in fields {
+            lineb_assignment(&names, &section, key, json_scalar(value), path, 1, &mut out)?;
+        }
+    }
+    Ok(out)
+}
+
+const LINEB_GROUPS: &[&str] = &[
+    "lineb",
+    "surrogateGp",
+    "acquisition",
+    "trust",
+    "uncertainty",
+];
+type LinebNames<'a> = BTreeMap<(String, String), (&'a ParamSpec, Option<&'a Alias>)>;
+
+fn lineb_names(cat: &Catalog) -> LinebNames<'_> {
     let mut names = BTreeMap::new();
     for spec in &cat.params {
         let Some((group, key)) = spec.key.split_once('.') else {
             continue;
         };
-        if !groups.contains(&group) {
+        if !LINEB_GROUPS.contains(&group) && spec.key != "gpridge.bandExtensions.maxInnerIterations"
+        {
             continue;
         }
         names.insert(
@@ -115,49 +157,37 @@ pub fn parse_lineb_sections(text: &str, path: &str) -> Result<Vec<Assignment>, E
             }
         }
     }
-    let mut out = Vec::new();
-    for (section, fields) in document {
-        let owned = groups
-            .iter()
-            .any(|group| section.eq_ignore_ascii_case(group));
-        let section_lower = section.to_ascii_lowercase();
-        let Some(fields) = fields.as_object() else {
-            if owned {
-                return Err(Error::located(
-                    path,
-                    1,
-                    1,
-                    &section,
-                    "expected a section object",
-                ));
-            }
-            continue;
-        };
-        for (key, value) in fields {
-            if let Some(&(spec, alias)) =
-                names.get(&(section_lower.clone(), key.to_ascii_lowercase()))
-            {
-                out.push(named_assignment(
-                    spec,
-                    alias,
-                    json_scalar(value),
-                    path,
-                    1,
-                    &section,
-                    key,
-                )?);
-            } else if owned {
-                return Err(Error::located(
-                    path,
-                    1,
-                    1,
-                    format!("[{section}] {key}"),
-                    "unknown parameter",
-                ));
-            }
-        }
+    names
+}
+
+fn lineb_assignment(
+    names: &LinebNames,
+    section: &str,
+    key: &str,
+    value: ParamValue,
+    path: &str,
+    line: u32,
+    out: &mut Vec<Assignment>,
+) -> Result<(), Error> {
+    if let Some(&(spec, alias)) =
+        names.get(&(section.to_ascii_lowercase(), key.to_ascii_lowercase()))
+    {
+        out.push(named_assignment(
+            spec, alias, value, path, line, section, key,
+        )?);
+    } else if LINEB_GROUPS
+        .iter()
+        .any(|group| section.eq_ignore_ascii_case(group))
+    {
+        return Err(Error::located(
+            path,
+            line,
+            1,
+            format!("[{section}] {key}"),
+            "unknown parameter",
+        ));
     }
-    Ok(out)
+    Ok(())
 }
 
 pub fn parse_toml(text: &str, path: &str) -> Result<Vec<Assignment>, Error> {
@@ -577,6 +607,24 @@ fn coerce_for(
     line: u32,
     via: &str,
 ) -> Result<ParamValue, Error> {
+    if spec.key == "gpridge.bandExtensions.maxInnerIterations" {
+        let value = value.to_string();
+        if value == "conditionDriven" {
+            return Ok(ParamValue::Text(value));
+        }
+        return value
+            .parse::<u32>()
+            .map(|cap| ParamValue::Uint(cap.into()))
+            .map_err(|_| {
+                Error::located(
+                    origin_path(origin),
+                    line,
+                    1,
+                    via,
+                    "expected conditionDriven or a nonnegative 32-bit proposal iteration limit",
+                )
+            });
+    }
     if matches!(spec.kind, crate::value::ScalarKind::Uint) && value.is_negative_number() {
         return Err(Error::located(
             origin_path(origin),

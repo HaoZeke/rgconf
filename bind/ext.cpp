@@ -28,4 +28,5 @@ NB_MODULE(_core, m) {
     };
     bind_resolver("resolve_ini", rgconf_resolve_ini);
     bind_resolver("resolve_ini_fields_json", rgconf_resolve_ini_fields_json);
+    bind_resolver("resolve_lineb_ini_fields_json", rgconf_resolve_lineb_ini_fields_json);
 }

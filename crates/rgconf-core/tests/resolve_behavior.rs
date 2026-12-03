@@ -1249,3 +1249,23 @@ fn lineb_host_sections_share_aliases_types_and_validation() {
             .is_err()
     );
 }
+
+#[test]
+fn lineb_proposal_budget_preserves_condition_driven_and_integer_limits() {
+    let key = "gpridge.bandExtensions.maxInnerIterations";
+    let defaults = resolved(Profile::EonLegacyIni).values_json();
+    assert_eq!(defaults[key], "conditionDriven");
+    for value in [0u32, 6, u32::MAX] {
+        let mut resolver = Resolver::new(Profile::EonLegacyIni);
+        let input = format!("[band]\nmax_inner_iter={value}\n[MorsePt]\ncutoff=5\n");
+        let assignments = rgconf::input::parse_lineb_ini(&input, "job.ini").unwrap();
+        resolver
+            .merge_assignments(ConfigLayer::JobConfigFile, assignments)
+            .unwrap();
+        assert_eq!(resolver.resolve().unwrap().values_json()[key], value);
+    }
+    for value in ["-1", "1.5", "broken", "4294967296"] {
+        let text = format!("[band]\nmax_inner_iter={value}\n");
+        assert!(rgconf::input::parse_lineb_ini(&text, "job.ini").is_err());
+    }
+}

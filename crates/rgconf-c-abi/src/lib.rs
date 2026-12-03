@@ -98,6 +98,7 @@ enum ResolutionFormat {
     Ini,
     IniFields,
     LinebSections,
+    LinebIni,
 }
 
 #[no_mangle]
@@ -114,6 +115,16 @@ pub extern "C" fn rgconf_resolve_lineb_sections_json(
         out_text,
         ResolutionFormat::LinebSections,
     )
+}
+
+#[no_mangle]
+pub extern "C" fn rgconf_resolve_lineb_ini_fields_json(
+    profile: *const c_char,
+    text: *const c_char,
+    path: *const c_char,
+    out_text: *mut *mut c_char,
+) -> c_int {
+    resolve_ini_output(profile, text, path, out_text, ResolutionFormat::LinebIni)
 }
 
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
@@ -135,9 +146,15 @@ fn resolve_ini_output(
         let text = c_str(text, "text")?;
         let path = c_str(path, "path")?;
         let mut resolver = Resolver::new(profile);
-        if matches!(format, ResolutionFormat::LinebSections) {
-            let hits =
-                rgconf::input::parse_lineb_sections(text, path).map_err(|err| err.to_string())?;
+        if matches!(
+            format,
+            ResolutionFormat::LinebIni | ResolutionFormat::LinebSections
+        ) {
+            let parse = match format {
+                ResolutionFormat::LinebIni => rgconf::input::parse_lineb_ini,
+                _ => rgconf::input::parse_lineb_sections,
+            };
+            let hits = parse(text, path).map_err(|err| err.to_string())?;
             resolver
                 .merge_assignments(ConfigLayer::JobConfigFile, hits)
                 .map_err(|err| err.to_string())?;

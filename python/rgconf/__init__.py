@@ -13,7 +13,7 @@ import json
 import os
 from pathlib import Path
 
-__all__ = ["resolve_ini", "resolve_ini_fields", "abi_version"]
+__all__ = ["resolve_ini", "resolve_ini_fields", "resolve_lineb_ini_fields", "abi_version"]
 
 
 def _load_c_abi():
@@ -55,6 +55,11 @@ def resolve_ini_fields(profile: str, text: str, path: str = "stdin.ini") -> dict
     lists and unset fields are None. Profile defaults are included.
     """
     return json.loads(_resolve("resolve_ini_fields_json", profile, text, path))
+
+
+def resolve_lineb_ini_fields(profile: str, text: str, path: str = "stdin.ini") -> dict:
+    """Return typed LI search fields from a host INI, including profile defaults."""
+    return json.loads(_resolve("resolve_lineb_ini_fields_json", profile, text, path))
 
 
 def _resolve(function, profile, text, path):

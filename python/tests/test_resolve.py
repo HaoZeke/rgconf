@@ -36,3 +36,17 @@ def test_resolved_fields_preserve_python_types():
     assert fields["lineb.interpolatedForceClock"] is True
     assert type(fields["instanton.numBeads"]) is int
     assert type(fields["lineb.imageHessianStep"]) is float
+
+
+def test_lineb_proposal_budget_is_independent_of_gp_fit_iterations():
+    from rgconf import resolve_lineb_ini_fields
+
+    fields = resolve_lineb_ini_fields(
+        "eonLegacyIni",
+        "[Lineb]\nsearch_model=gpridge\n[GPR Dimer]\ngpr_jitter_variance=0.03\n"
+        "[band]\nmax_inner_iter=6\n[MorsePt]\ncutoff=5\n",
+    )
+    assert fields["lineb.searchModel"] == "gpridge"
+    assert fields["gpridge.bandExtensions.maxInnerIterations"] == 6
+    assert fields["surrogateGp.maxIterations"] == 400
+    assert fields["surrogateGp.jitterVariance"] == 0.03

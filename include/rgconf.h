@@ -37,6 +37,9 @@ int rgconf_resolve_ini_fields_json(const char *profile, const char *text, const 
  * validation. Unrelated host fields are ignored. Release output with rgconf_free. */
 int rgconf_resolve_lineb_sections_json(const char *profile, const char *text, const char *path, char **out_text);
 
+/* Resolve LI-NEB fields from a host INI using the same section scope. */
+int rgconf_resolve_lineb_ini_fields_json(const char *profile, const char *text, const char *path, char **out_text);
+
 /* Apply one runtime edit to a fresh profile resolution.
  * checkpoint is 0 for a live call and 1 for a checkpoint restart. */
 int rgconf_apply_edit(const char *profile, const char *key, const char *value, int checkpoint, char **out_text);
