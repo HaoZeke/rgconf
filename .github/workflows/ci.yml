@@ -70,3 +70,25 @@ jobs:
           python3 tools/generate_llm_docs.py
           sphinx-build -b html -n docs/source docs/build
           git diff --exit-code
+      - name: Stage the tagged manual and Rust API
+        if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+        run: cp -R target/doc docs/build/api
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b
+        if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+        with:
+          path: docs/build
+
+  publish:
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    needs: build
+    runs-on: ubuntu-latest
+    concurrency: rgconf-release-pages
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.site.outputs.page_url }}
+    steps:
+      - id: site
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e

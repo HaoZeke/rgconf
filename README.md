@@ -11,22 +11,21 @@ ABI, and Python bindings.
 
 ## Install
 
-Install the command-line program from crates.io:
+From the repository root, install the CLI and Python bindings from the same
+checkout. Cargo uses the workspace lockfile. The Python build uses maturin.
 
 ```console
-cargo install rgconf-cli
+cargo install --locked --path crates/rgconf-cli
+python -m pip install ./python
+rgconf resolve --profile eonLegacyIni --ini examples/lineb.ini
 ```
 
-Add the Rust library to a project:
+For Rust development, the library crate lives in `crates/rgconf-core`.
+To build the C library and install its header and pkg-config metadata:
 
 ```console
-cargo add rgconf
-```
-
-Install the Python package from PyPI:
-
-```console
-python -m pip install rgconf
+meson setup build --buildtype=release --prefix="$HOME/.local"
+meson install -C build
 ```
 
 ## Quick start
@@ -63,8 +62,8 @@ print(resolved)
 
 The [user guide](https://omnipotentrpc.github.io/rgconf/) covers resolution,
 schema extension, deprecation, parameters, precedence, and upstream
-compatibility. Rust API documentation is available on
-[docs.rs](https://docs.rs/rgconf). See the
+compatibility. The [Rust API reference](https://omnipotentrpc.github.io/rgconf/api/rgconf/)
+is built from the same release tag as the manual. See the
 [changelog](https://github.com/OmniPotentRPC/rgconf/blob/main/CHANGELOG.md) for
 release notes.
 
