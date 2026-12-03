@@ -1,5 +1,6 @@
 // Copyright 2023--present rgconf developers
 
+use rgconf::catalog::catalog;
 use rgconf::provenance::ProvenanceLog;
 use rgconf::{ConfigLayer, Profile, Resolver};
 use std::env;
@@ -20,13 +21,50 @@ fn run() -> Result<(), String> {
     let mut args = env::args().skip(1);
     let command = args
         .next()
-        .ok_or("usage: rgconf <resolve|explain|validate> [options]")?;
+        .ok_or("usage: rgconf <resolve|explain|validate|describe> [options]")?;
     match command.as_str() {
+        "describe" => {
+            let key = args
+                .next()
+                .ok_or("usage: rgconf describe <canonical-key>")?;
+            if args.next().is_some() {
+                return Err("usage: rgconf describe <canonical-key>".into());
+            }
+            describe(&key)
+        }
         "resolve" => resolve(&args.collect::<Vec<_>>(), false),
         "explain" => resolve(&args.collect::<Vec<_>>(), true),
         "validate" => resolve(&args.collect::<Vec<_>>(), false),
         other => Err(format!("unknown command `{other}`")),
     }
+}
+
+fn describe(key: &str) -> Result<(), String> {
+    let spec = catalog()
+        .map_err(|err| err.to_string())?
+        .get(key)
+        .ok_or_else(|| format!("unknown parameter `{key}`"))?;
+    println!("{} ({})", spec.key, spec.type_name);
+    if !spec.doc.is_empty() {
+        println!("{}", spec.doc);
+    }
+    if !spec.unit.is_empty() {
+        println!("unit: {}", spec.unit);
+    }
+    for (operator, bound) in [
+        (">=", spec.bounds.min_inclusive),
+        (">", spec.bounds.min_exclusive),
+        ("<=", spec.bounds.max_inclusive),
+        ("<", spec.bounds.max_exclusive),
+    ] {
+        if let Some(value) = bound {
+            println!("value {operator} {value}");
+        }
+    }
+    if !spec.cli_flags.is_empty() {
+        println!("CLI: {}", spec.cli_flags.join(", "));
+    }
+    Ok(())
 }
 
 fn resolve(args: &[String], explain: bool) -> Result<(), String> {

@@ -165,3 +165,16 @@ fn cli_applies_molecular_rate_overrides_to_the_ini() {
         assert!(result.contains(expected), "{result}");
     }
 }
+
+#[test]
+fn describe_reads_the_image_hessian_displacement_from_the_schema() {
+    let result = Command::new(rgconf_bin())
+        .args(["describe", "lineb.imageHessianStep"])
+        .output()
+        .unwrap();
+    assert!(result.status.success());
+    let text = String::from_utf8(result.stdout).unwrap();
+    assert!(text.contains("Zero selects the solver default."));
+    assert!(text.contains("value >= 0"));
+    assert!(text.contains("--lineb-image-hessian-step"));
+}
