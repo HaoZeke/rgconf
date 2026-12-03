@@ -25,6 +25,13 @@ jobs:
           "$RUNNER_TEMP/venv/bin/python" -m pip install "maturin>=1.7,<2" pytest "sphinx>=8.0,<9"
       - name: schema
         run: capnp compile -o- -Icrates/rgconf-core/schema crates/rgconf-core/schema/*.capnp >/dev/null
+      - name: Check published crate contents
+        run: |
+          for crate in rgconf rgconf-cli rgconf-c-abi; do
+            cargo package --locked --list -p "$crate" > "$RUNNER_TEMP/$crate.files"
+            grep -Fx LICENSE "$RUNNER_TEMP/$crate.files"
+          done
+          grep -Fx include/rgconf.h "$RUNNER_TEMP/rgconf-c-abi.files"
       - name: test
         run: cargo test --workspace
       - name: clippy
