@@ -9,10 +9,11 @@ extension has not been installed yet.
 from __future__ import annotations
 
 import ctypes
+import json
 import os
 from pathlib import Path
 
-__all__ = ["resolve_ini", "abi_version"]
+__all__ = ["resolve_ini", "resolve_ini_fields", "abi_version"]
 
 
 def _load_c_abi():
@@ -44,25 +45,39 @@ def abi_version() -> int:
 
 
 def resolve_ini(profile: str, text: str, path: str = "stdin.ini") -> str:
-    try:
-        from rgconf._core import resolve_ini as native
+    return _resolve("resolve_ini", profile, text, path)
 
-        return native(profile, text, path)
+
+def resolve_ini_fields(profile: str, text: str, path: str = "stdin.ini") -> dict:
+    """Return the validated configuration, keyed by canonical parameter name.
+
+    Scalars retain their numeric, boolean or text types. Lists become Python
+    lists and unset fields are None. Profile defaults are included.
+    """
+    return json.loads(_resolve("resolve_ini_fields_json", profile, text, path))
+
+
+def _resolve(function, profile, text, path):
+    try:
+        from rgconf import _core
     except ImportError:
         pass
+    else:
+        return getattr(_core, function)(profile, text, path)
     lib = _load_c_abi()
     if lib is None:
         raise RuntimeError("neither rgconf._core nor librgconf_c_abi is available")
-    lib.rgconf_resolve_ini.argtypes = [
+    native = getattr(lib, "rgconf_" + function)
+    native.argtypes = [
         ctypes.c_char_p,
         ctypes.c_char_p,
         ctypes.c_char_p,
         ctypes.POINTER(ctypes.c_char_p),
     ]
-    lib.rgconf_resolve_ini.restype = ctypes.c_int
+    native.restype = ctypes.c_int
     lib.rgconf_free.argtypes = [ctypes.c_char_p]
     out = ctypes.c_char_p()
-    code = lib.rgconf_resolve_ini(
+    code = native(
         profile.encode(),
         text.encode(),
         path.encode(),

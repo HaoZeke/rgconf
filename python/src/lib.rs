@@ -8,8 +8,7 @@ fn abi_version() -> u32 {
     rgconf::ABI_VERSION
 }
 
-#[pyfunction]
-fn resolve_ini(profile: &str, text: &str, path: &str) -> PyResult<String> {
+fn resolution(profile: &str, text: &str, path: &str) -> PyResult<rgconf::Resolution> {
     let profile = Profile::parse(profile)
         .map_err(|err| pyo3::exceptions::PyValueError::new_err(err.to_string()))?;
     let mut resolver = Resolver::new(profile);
@@ -21,12 +20,23 @@ fn resolve_ini(profile: &str, text: &str, path: &str) -> PyResult<String> {
     let resolution = resolver
         .resolve()
         .map_err(|err| pyo3::exceptions::PyValueError::new_err(err.to_string()))?;
-    Ok(resolution.to_string())
+    Ok(resolution)
+}
+
+#[pyfunction]
+fn resolve_ini(profile: &str, text: &str, path: &str) -> PyResult<String> {
+    Ok(resolution(profile, text, path)?.to_string())
+}
+
+#[pyfunction]
+fn resolve_ini_fields_json(profile: &str, text: &str, path: &str) -> PyResult<String> {
+    Ok(resolution(profile, text, path)?.values_json().to_string())
 }
 
 #[pymodule]
 fn _core(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(abi_version, module)?)?;
     module.add_function(wrap_pyfunction!(resolve_ini, module)?)?;
+    module.add_function(wrap_pyfunction!(resolve_ini_fields_json, module)?)?;
     Ok(())
 }

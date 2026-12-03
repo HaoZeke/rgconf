@@ -80,6 +80,28 @@ pub extern "C" fn rgconf_resolve_ini(
     path: *const c_char,
     out_text: *mut *mut c_char,
 ) -> c_int {
+    resolve_ini_output(profile, text, path, out_text, false)
+}
+
+#[no_mangle]
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+pub extern "C" fn rgconf_resolve_ini_fields_json(
+    profile: *const c_char,
+    text: *const c_char,
+    path: *const c_char,
+    out_text: *mut *mut c_char,
+) -> c_int {
+    resolve_ini_output(profile, text, path, out_text, true)
+}
+
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+fn resolve_ini_output(
+    profile: *const c_char,
+    text: *const c_char,
+    path: *const c_char,
+    out_text: *mut *mut c_char,
+    fields: bool,
+) -> c_int {
     let result = catch_unwind(AssertUnwindSafe(|| {
         if out_text.is_null() {
             return Err("out_text is null".to_string());
@@ -97,7 +119,11 @@ pub extern "C" fn rgconf_resolve_ini(
                 .map_err(|err| err.to_string())?;
         }
         let resolution = resolver.resolve().map_err(|err| err.to_string())?;
-        Ok(resolution.to_string())
+        Ok(if fields {
+            resolution.values_json().to_string()
+        } else {
+            resolution.to_string()
+        })
     }));
     match result {
         Ok(Ok(body)) => {

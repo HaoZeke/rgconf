@@ -115,6 +115,29 @@ impl std::fmt::Display for Resolution {
 }
 
 impl Resolution {
+    /// Canonical parameters with their resolved scalar and list types.
+    pub fn values_json(&self) -> serde_json::Value {
+        self.fields
+            .iter()
+            .map(|(key, field)| {
+                use serde_json::Value;
+                let value = match &field.value {
+                    ParamValue::Unset => Value::Null,
+                    ParamValue::Bool(v) => Value::from(*v),
+                    ParamValue::Int(v) => Value::from(*v),
+                    ParamValue::Uint(v) => Value::from(*v),
+                    ParamValue::Float(v) => Value::from(*v),
+                    ParamValue::Text(v) => Value::from(v.as_str()),
+                    ParamValue::IntList(v) => serde_json::json!(v),
+                    ParamValue::FloatList(v) => serde_json::json!(v),
+                    ParamValue::TextList(v) => serde_json::json!(v),
+                };
+                (key.clone(), value)
+            })
+            .collect::<serde_json::Map<_, _>>()
+            .into()
+    }
+
     pub fn get(&self, key: &str) -> Option<&ResolvedField> {
         self.fields.get(key)
     }

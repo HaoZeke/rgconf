@@ -13,9 +13,10 @@ namespace nb = nanobind;
 
 NB_MODULE(_core, m) {
     m.def("abi_version", []() { return rgconf_abi_version(); });
-    m.def("resolve_ini", [](const std::string &profile, const std::string &text, const std::string &path) {
+    auto bind_resolver = [&m](const char *name, auto resolve) {
+        m.def(name, [resolve](const std::string &profile, const std::string &text, const std::string &path) {
         char *out = nullptr;
-        int code = rgconf_resolve_ini(profile.c_str(), text.c_str(), path.c_str(), &out);
+        int code = resolve(profile.c_str(), text.c_str(), path.c_str(), &out);
         if (code != 0) {
             std::string message = rgconf_last_error();
             throw nb::value_error(message.c_str());
@@ -23,5 +24,8 @@ NB_MODULE(_core, m) {
         std::string body = out == nullptr ? std::string() : std::string(out);
         rgconf_free(out);
         return body;
-    });
+        });
+    };
+    bind_resolver("resolve_ini", rgconf_resolve_ini);
+    bind_resolver("resolve_ini_fields_json", rgconf_resolve_ini_fields_json);
 }

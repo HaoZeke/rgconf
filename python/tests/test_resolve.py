@@ -27,3 +27,12 @@ def test_native_resolution_exposes_instanton_defaults():
 
     lines = _core.resolve_ini("eonLegacyIni", "", "client.ini").splitlines()
     assert "instanton.numBeads=16 defaultValue" in lines
+
+
+def test_resolved_fields_preserve_python_types():
+    from rgconf import resolve_ini_fields
+
+    fields = resolve_ini_fields("eonLegacyIni", "[Lineb]\ninterpolated_force_clock = true\n")
+    assert fields["lineb.interpolatedForceClock"] is True
+    assert type(fields["instanton.numBeads"]) is int
+    assert type(fields["lineb.imageHessianStep"]) is float

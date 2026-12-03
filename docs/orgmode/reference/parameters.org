@@ -40,6 +40,18 @@ default. Use =rgconf explain= to see the value selected for a particular run.
 
 =python/= is a PyO3 crate named =_core=, the same shape as rgmin. =bind/ext.cpp= is the nanobind module in the rgsaddle style and links the C ABI. =rgconf.resolve_ini= uses the extension when it is installed and the C ABI otherwise.
 
+Use =rgconf.resolve_ini_fields(profile, text, path)= to pass values to a
+solver. It returns a dictionary keyed by canonical parameter name with
+native Python booleans, integers, floats, strings, lists and =None= for
+unset fields. It uses the same validation and profile defaults as the CLI.
+
+#+begin_src python
+from rgconf import resolve_ini_fields
+
+fields = resolve_ini_fields("eonLegacyIni", "[Lineb]\ninterpolated_force_clock = true\n")
+assert fields["lineb.interpolatedForceClock"] is True
+#+end_src
+
 * Provenance
 
 Config fields, SBOM purls, archive digests, and =ParamEdit= records are appended to =rfc9162_log::Store=. The leaf hash is =rfc9162::leaf_hash=. rgconf does not hash a leaf itself. Gaps are listed in the upstream page.
