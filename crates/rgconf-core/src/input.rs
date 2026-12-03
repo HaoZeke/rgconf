@@ -1,6 +1,6 @@
 // Copyright 2023--present rgconf developers
 
-use crate::catalog::{catalog, Alias, Catalog};
+use crate::catalog::{catalog, Alias, Catalog, ParamSpec};
 use crate::error::Error;
 use crate::value::{parse_loose_number, ParamValue};
 use serde_json::Value as Json;
@@ -101,7 +101,7 @@ pub fn parse_lineb_sections(text: &str, path: &str) -> Result<Vec<Assignment>, E
         }
         names.insert(
             (group.to_ascii_lowercase(), key.to_ascii_lowercase()),
-            (group, key),
+            (spec, None),
         );
         for alias in &spec.aliases {
             if alias.format == "ini" {
@@ -110,7 +110,7 @@ pub fn parse_lineb_sections(text: &str, path: &str) -> Result<Vec<Assignment>, E
                         alias.section.to_ascii_lowercase(),
                         alias.key.to_ascii_lowercase(),
                     ),
-                    (alias.section.as_str(), alias.key.as_str()),
+                    (spec, Some(alias)),
                 );
             }
         }
@@ -134,19 +134,18 @@ pub fn parse_lineb_sections(text: &str, path: &str) -> Result<Vec<Assignment>, E
             continue;
         };
         for (key, value) in fields {
-            if let Some(&(catalog_section, catalog_key)) =
+            if let Some(&(spec, alias)) =
                 names.get(&(section_lower.clone(), key.to_ascii_lowercase()))
             {
-                push_named(
-                    cat,
-                    "ini",
-                    catalog_section,
-                    catalog_key,
+                out.push(named_assignment(
+                    spec,
+                    alias,
                     json_scalar(value),
                     path,
                     1,
-                    &mut out,
-                )?;
+                    &section,
+                    key,
+                )?);
             } else if owned {
                 return Err(Error::located(
                     path,
@@ -292,6 +291,39 @@ pub fn parse_cli(args: &[String]) -> Result<Vec<Assignment>, Error> {
     Ok(out)
 }
 
+fn named_assignment(
+    spec: &ParamSpec,
+    alias: Option<&Alias>,
+    value: ParamValue,
+    path: &str,
+    line: u32,
+    section: &str,
+    key: &str,
+) -> Result<Assignment, Error> {
+    let origin = format!("{path}:{line}");
+    let transformed = match alias {
+        Some(alias) => apply_named_transform(alias, value, path, line, key)?,
+        None => value,
+    };
+    let coerced = coerce_for(spec, &transformed, &origin, line, key)?;
+    let deprecated = alias.is_some_and(|item| item.deprecated) || spec.deprecated;
+    let note = alias
+        .map(|item| item.deprecation_note.clone())
+        .filter(|note| !note.is_empty())
+        .unwrap_or_else(|| spec.deprecation_reason.clone());
+    Ok(Assignment {
+        key: spec.key.clone(),
+        value: coerced,
+        origin: origin.clone(),
+        line,
+        column: 1,
+        via: format!("[{section}] {key}"),
+        deprecated,
+        deprecation_note: note,
+        refine_suffix: None,
+    })
+}
+
 #[allow(clippy::too_many_arguments)]
 fn push_named(
     cat: &Catalog,
@@ -316,27 +348,15 @@ fn push_named(
                 .aliases
                 .iter()
                 .find(|item| item.format == format && item.section == section && item.key == key);
-            let transformed = match alias {
-                Some(alias) => apply_named_transform(alias, value.clone(), path, line, key)?,
-                None => value.clone(),
-            };
-            let coerced = coerce_for(spec, &transformed, &origin, line, key)?;
-            let deprecated = alias.is_some_and(|item| item.deprecated) || spec.deprecated;
-            let note = alias
-                .map(|item| item.deprecation_note.clone())
-                .filter(|note| !note.is_empty())
-                .unwrap_or_else(|| spec.deprecation_reason.clone());
-            out.push(Assignment {
-                key: target.clone(),
-                value: coerced,
-                origin: origin.clone(),
+            out.push(named_assignment(
+                spec,
+                alias,
+                value.clone(),
+                path,
                 line,
-                column: 1,
-                via: format!("[{section}] {key}"),
-                deprecated,
-                deprecation_note: note,
-                refine_suffix: None,
-            });
+                section,
+                key,
+            )?);
         }
         return Ok(());
     }
