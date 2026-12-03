@@ -2,6 +2,28 @@
 
 <!-- towncrier release notes start -->
 
+## [0.2.0] - Unreleased
+
+### Added
+
+- The band spring config has `ewEnergyReference` (TOML `band.energy_reference`, CLI `--energy-reference`): `higherEndpoint` (default) or `lowerEndpoint`, the endpoint energy the energy-weighted spring rule measures from.
+- The fixed-energy LI-NEB profile accepts the interpolated force clock, path-image Hessians with a configurable displacement, and adjacent-image alignment for molecular paths.
+- `Capabilities.Operation.neighbors` is ordinal 11, after `hessianVector`. The potentials schema protocol minor is 3. `Potential.neighbours` (13), `calculateHvp` (14), `NeighborRequest`, `NeighborSystem`, and `NeighborList` keep their ordinals.
+- `NeighborRequest` gains `shell` (`NeighborShell`: `half` or `full`), `binEdge`, `origin` and `excludeSelfImages` at ordinals 12 to 15, after `systems`. The fields before them keep their ordinals and wire types. The values of the `UInt8` fields `format` and `cut` are named by the constants `neighborFormatPairs`, `neighborFormatCluster4`, `neighborCutStrict` and `neighborCutLoose`, with the meanings of `rgpot_nlist_request.shape` and `.cut`; `mode` is documented as reserved, with 0 refused. The potentials schema protocol minor is 4.
+- `PathInitMethod` gains `geodesic`, the whole-path geodesic of Zhu, Thompson and Martinez. `PathInitConfig` gains `sidppGrowth` (`alternating` or `forceGated`), `sidppFrontierTolerance` and `sidppReparameterize`, so the two growth rules of the sequential IDPP are one method with a named variant.
+- `PotentialConfig.orca` (31) and `PotentialSpec.orca` (7) with `ORCAParams` (executable, method, basis, keywords, charge, multiplicity, nprocs, maxcoreMb, restart, scratchDir, keepFiles, timeoutS) configure the `orcac` ORCA engine shim.
+- `PotentialResult` gains `energyUncertainty` (33, one standard error of `energy` in its unit), `energySamples` (34, the effective independent samples behind it) and `forcesValid` (35, default `true`; `false` when the backend returns no forces and `forces` is empty). `Capabilities.energyStochastic` (20) marks a backend whose energy is a statistical estimate. `PotentialConfig.qmcpack` (32) with `QmcpackParams` (command, systemTemplatePath, sectionTemplatePath, method, walkers, timeStep, targetEnergyUncertainty, maxBlocks, blocksPerSection, stepsPerBlock, equilibrationBlocks, energyUnit, workDir, orbitalFileTemplate) configures the `qmcpackc` engine shim, which builds the system of a geometry once and runs sampling sections whose blocks it pools, so repeated requests for one geometry tighten the error bar; `ForceInput.orbitalKey` selects the prepared orbital file. The members before them keep their ordinals and wire types. The potentials schema protocol minor is 5.
+- `rate.capnp` holds the rate methods that run in rgflux: `PafiConfig` (Cartesian projected-gradient and mass-weighted multiplier estimators, fixed or adaptive placement), `BennettChandlerConfig` (surface, engine and recorded drivers), `OhTstConfig` (sampling budget, analytic Langevin or LAMMPS plane sampler, and the optimizer, basin, reversible-work, transmission and anharmonic stages) and `HyperplaneTiConfig`, with a patch struct for each. Every method selects its variant with a union whose lowest member is `unset`, every field carries the default of the Rust entry point that reads it, and temperatures are a `ThermalSpec` that inherits `dynamics.thermostat` unless set. `RgConf` and `RgConfPatch` carry them at new ordinals with `rateSchema`, and the catalog reads the file. The layout was reviewed before release; later changes only append fields.
+
+### Changed
+
+- `potential.capnp` is now the single potentials schema: it carries rgpot's `composite`, `d2`, `d2cpmd` and `mullerBrown` arms, `ForceInput.hasOrbitalKey` and `orbitalKey`, `D4Params.periodic` and the potentials-schema `hasCharge` flags at their existing ordinals, and rgpot vendors it instead of its own copy. **Wire change:** rgconf's own `PotentialConfig` arms move from 18-21 to 27-30 (`gpr` 27, `potlib` 28, `external` 29, `plugin` 30) and `ForceInput.hessianDisplacement`, `wantStress` and `wantHessianVector` from 10-12 to 12-14. Names, aliases and resolved keys are unchanged; a binary message encoded against the 0.1.0 file must be encoded again.
+
+### Removed
+
+- The fixed-normal `OhTstConfig`, the flat `PafiConfig` and `BennettChandlerConfig`, and their patches are removed from `dynamics.capnp`. Their `RgConf` and `RgConfPatch` ordinals are retired as `Void` fields, so bytes written with them are never read as the `rate.capnp` types.
+
+
 ## [0.1.0] - 2026-11-20
 
 ### Added
