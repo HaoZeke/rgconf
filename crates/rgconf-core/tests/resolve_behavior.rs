@@ -1166,3 +1166,17 @@ fn neighbor_request_grows_after_systems() {
     }
     assert!(schema.contains("enum NeighborShell {\n  half @0;\n  full @1;\n}"));
 }
+
+#[test]
+fn lineb_molecular_rate_options() {
+    let mut resolver = Resolver::new(Profile::EonLegacyIni);
+    let options = "[Lineb]\nmolecular = true\nadjacent_alignment = true\ninterpolated_force_clock = true\ninterpolated_hessian = true\nimage_hessian_step = 0.005";
+    resolver.merge_ini(ConfigLayer::JobConfigFile, options, "rate.ini").unwrap();
+    let resolved = resolver.resolve().unwrap();
+    for key in ["lineb.adjacentAlignment", "lineb.interpolatedForceClock", "lineb.interpolatedHessian"] {
+        assert_eq!(field(&resolved, key).value, ParamValue::Bool(true));
+    }
+    assert_eq!(field(&resolved, "lineb.imageHessianStep").value, ParamValue::Float(0.005));
+    resolver.merge_ini(ConfigLayer::CommandLine, "[Lineb]\nmolecular = false", "override.ini").unwrap();
+    assert!(resolver.resolve().unwrap_err().to_string().contains("adjacent_alignment requires molecular"));
+}

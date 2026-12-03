@@ -326,6 +326,11 @@ struct LinebConfig {
     cliFlags = ["--lineb-image-hessian-step"],
     doc = "Cartesian finite-difference displacement for image Hessians. Zero selects the solver default."
   );
+  adjacentAlignment @23 :Bool = false $Common.mutability(restartOnly) $Common.meta(
+    aliases = [(format = "ini", section = "Lineb", key = "adjacent_alignment")],
+    cliFlags = ["--lineb-adjacent-alignment"],
+    doc = "Align each molecular image to its predecessor. Requires molecular alignment."
+  );
 }
 
 struct LinebPatch {
@@ -352,6 +357,7 @@ struct LinebPatch {
   interpolatedForceClock @20 :Common.OptBool;
   interpolatedHessian @21 :Common.OptBool;
   imageHessianStep @22 :Common.OptFloat64;
+  adjacentAlignment @23 :Common.OptBool;
 }
 
 struct FfsConfig {

@@ -71,18 +71,25 @@ fn check_lineb(fields: &BTreeMap<String, ResolvedField>) -> Result<(), Error> {
         fields.get("lineb.imageHessianStep"),
         fields.get("lineb.interpolatedHessian"),
     ) {
-        let value = as_number(&step.value).unwrap_or(f64::NAN);
-        if !value.is_finite() || value < 0.0 {
+        let value = as_number(&step.value);
+        if !value.is_some_and(|n| n.is_finite() && n >= 0.0) {
             return Err(located(
                 step,
                 "[Lineb] image_hessian_step must be finite and non-negative",
             ));
         }
-        if value > 0.0 && mode.value != ParamValue::Bool(true) {
+        if value.is_some_and(|n| n > 0.0) && mode.value != ParamValue::Bool(true) {
             return Err(located(
                 step,
                 "[Lineb] image_hessian_step requires interpolated_hessian",
             ));
+        }
+    }
+    if let (Some(adjacent), Some(molecular)) =
+        (fields.get("lineb.adjacentAlignment"), fields.get("lineb.molecular"))
+    {
+        if adjacent.value == ParamValue::Bool(true) && molecular.value != ParamValue::Bool(true) {
+            return Err(located(adjacent, "[Lineb] adjacent_alignment requires molecular = true"));
         }
     }
     if let Some(field) = fields.get("lineb.endpointKappa") {
