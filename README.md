@@ -11,16 +11,16 @@ ABI, and Python bindings.
 
 ## Install
 
-From the repository root, install the CLI and Python bindings from the same
-checkout. Cargo uses the workspace lockfile. The Python build uses maturin.
+Install the 0.2.0 CLI from crates.io and the matching Python binding from PyPI.
 
 ```console
-cargo install --locked --path crates/rgconf-cli
-python -m pip install ./python
-rgconf resolve --profile eonLegacyIni --ini examples/lineb.ini
+cargo install --locked rgconf-cli --version 0.2.0
+python -m pip install "rgconf==0.2.0"
 ```
 
-For Rust development, the library crate lives in `crates/rgconf-core`.
+For a development checkout, use `cargo install --locked --path crates/rgconf-cli`
+and `python -m pip install ./python` from the repository root. The Rust
+library crate lives in `crates/rgconf-core`.
 To build the C library and install its header and pkg-config metadata:
 
 ```console
