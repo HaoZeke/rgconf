@@ -155,6 +155,14 @@ The =lineb= job uses the =lineb.*= parameters in the eOn =[Lineb]= section. Ener
 
 For a fixed endpoint restraint, set =endpoint_kappa= to the coefficient in inverse square-root eV. Zero selects the gradient-normalized =endpoint_scale=. Set =endpoint_convergence= to test =opt_tol= on the two endpoints and =perp_tol= on the interior images. Set =linear_seed= to join the two MEP energy crossings with a straight line. The Cu(110) example uses this straight seed, while the ammonia borane example follows the MEP. Set =projected_verlet= to use velocity projection with velocity Verlet. Each Boolean defaults to false.
 
+* Inspect a parameter
+
+=rgconf describe= prints the type, description, unit, numerical bounds and
+CLI spellings recorded in the installed schema. Pass a canonical key. For
+example, =rgconf describe lineb.imageHessianStep= explains the displacement
+used to form image Hessians, its lower bound and how to select the solver
+default. Use =rgconf explain= to see the value selected for a particular run.
+
 * Public Rust types
 
 =RuntimeConfig=, =ConvergenceConfig=, =OptimizerConfig=, =LbfgsConfig=, =FireConfig=, =HandoffConfig=, =BandConfig=, =SpringConfig=, =ClimbingImageConfig=, =UnitSystem=, and =RgConf= are =#[non_exhaustive]=, implement =Default=, and expose =with_*= setters.
@@ -166,6 +174,16 @@ For a fixed endpoint restraint, set =endpoint_kappa= to the coefficient in inver
 * Python
 
 =python/= is a PyO3 crate named =_core=, the same shape as rgmin. =bind/ext.cpp= is the nanobind module in the rgsaddle style and links the C ABI. =rgconf.resolve_ini= uses the extension when it is installed and the C ABI otherwise.
+
+Use =rgconf.resolve_ini_fields(profile, text, path)= to pass values to a
+solver. It returns a dictionary keyed by canonical parameter name with
+native Python booleans, integers, floats, strings, lists and =None= for
+unset fields. It uses the same validation and profile defaults as the CLI.
+
+from rgconf import resolve_ini_fields
+
+fields = resolve_ini_fields("eonLegacyIni", "[Lineb]\ninterpolated_force_clock = true\n")
+assert fields["lineb.interpolatedForceClock"] is True
 
 * Provenance
 

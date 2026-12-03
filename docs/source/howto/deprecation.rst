@@ -32,15 +32,33 @@ Fields that exist only as comments in a C++ header stay in the generated paramet
 
 rgconf 0.1.0 had used some of those ordinals for its own members, so they moved:
 
-| Member                          | 0.1.0 | Now |
-|---------------------------------+-------+-----|
-| ``PotentialConfig.gpr``           |    18 |  27 |
-| ``PotentialConfig.potlib``        |    19 |  28 |
-| ``PotentialConfig.external``      |    20 |  29 |
-| ``PotentialConfig.plugin``        |    21 |  30 |
-| ``ForceInput.hessianDisplacement`` |   10 |  12 |
-| ``ForceInput.wantStress``         |    11 |  13 |
-| ``ForceInput.wantHessianVector``  |    12 |  14 |
+.. list-table::
+   :header-rows: 1
+
+   * - Member
+     - 0.1.0
+     - Now
+   * - ``PotentialConfig.gpr``
+     - 18
+     - 27
+   * - ``PotentialConfig.potlib``
+     - 19
+     - 28
+   * - ``PotentialConfig.external``
+     - 20
+     - 29
+   * - ``PotentialConfig.plugin``
+     - 21
+     - 30
+   * - ``ForceInput.hessianDisplacement``
+     - 10
+     - 12
+   * - ``ForceInput.wantStress``
+     - 11
+     - 13
+   * - ``ForceInput.wantHessianVector``
+     - 12
+     - 14
 
 Keys, INI and TOML aliases and the resolved ``potential.arm`` value are names, so a resolution reads the same before and after. rgconf 0.1.0 neither encoded nor decoded a Cap'n Proto message, so it wrote no binary with the old ordinals. A binary message that another tool encoded against the 0.1.0 file carries those arms or fields at the old ordinals and must be encoded again from its text form.
 

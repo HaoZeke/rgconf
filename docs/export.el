@@ -6,6 +6,7 @@
 ;; page under docs/source, including when ox-rst is not installed.
 
 (require 'ox-rst nil t)
+(require 'org-table)
 
 (defvar rgconf-org-root (expand-file-name "orgmode" (file-name-directory load-file-name)))
 (defvar rgconf-rst-root (expand-file-name "source" (file-name-directory load-file-name)))
@@ -19,6 +20,19 @@
   (let ((char (aref "=-~^" (1- (min level 4)))))
     (concat title "\n" (make-string (length title) char) "\n")))
 
+(defun rgconf-table ()
+  "Export the Org table at point and leave point on its last row."
+  (let* ((rows (org-table-to-lisp))
+         (header (eq (nth 1 rows) 'hline))
+         (body (mapconcat
+                (lambda (row)
+                  (concat "   * - " (mapconcat #'rgconf-verbatim row "\n     - ")))
+                (delq 'hline rows) "\n")))
+    (goto-char (org-table-end))
+    (forward-line -1)
+    (concat ".. list-table::\n" (when header "   :header-rows: 1\n")
+            "\n" body "\n")))
+
 (defun rgconf-plain-convert (org rst)
   "Convert ORG to RST at RST."
   (with-temp-buffer
@@ -27,13 +41,16 @@
     (let ((chunks '())
           (in-src nil))
       (while (not (eobp))
-        (let ((line (rgconf-verbatim (buffer-substring-no-properties (line-beginning-position) (line-end-position)))))
+        (let* ((raw (buffer-substring-no-properties (line-beginning-position) (line-end-position)))
+               (line (if in-src raw (rgconf-verbatim raw))))
           (cond
            ((and in-src (string-match "^#\\+END_SRC" line))
             (setq in-src nil)
             (push "\n" chunks))
+           ((and (not in-src) (string-prefix-p "|" raw))
+            (push (rgconf-table) chunks))
            (in-src
-            (push (concat "   " line "\n") chunks))
+            (push (if (string-empty-p line) "\n" (concat "   " line "\n")) chunks))
            ((string-match "^#\\+BEGIN_SRC +\\([a-zA-Z0-9]+\\)" line)
             (setq in-src t)
             (push (format "\n.. code-block:: %s\n\n" (match-string 1 line)) chunks))

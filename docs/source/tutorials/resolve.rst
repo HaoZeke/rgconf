@@ -15,16 +15,16 @@ Write the file
    [Main]
    job = minimization
    temperature = 300
-   
+
    [Optimizer]
    opt_method = cg
    converged_force = 0.03
    max_move = 0.2
-   
+
    [Refine]
    opt_method = fire
    threshold = 0.2
-   
+
    [Nudged Elastic Band]
    images = 7
 
