@@ -32,6 +32,7 @@ fn run() -> Result<(), String> {
 fn resolve(args: &[String], explain: bool) -> Result<(), String> {
     let mut profile = Profile::RgconfCanonical;
     let mut files: Vec<(String, String)> = Vec::new();
+    let mut overrides = Vec::new();
     let mut index = 0;
     while index < args.len() {
         match args[index].as_str() {
@@ -49,6 +50,14 @@ fn resolve(args: &[String], explain: bool) -> Result<(), String> {
                 files.push((flag, path));
                 index += 2;
             }
+            flag if flag.starts_with("--lineb-") => {
+                overrides.push(args[index].clone());
+                index += 1;
+                if let Some(value) = args.get(index).filter(|value| !value.starts_with("--")) {
+                    overrides.push(value.clone());
+                    index += 1;
+                }
+            }
             other => return Err(format!("unknown argument `{other}`")),
         }
     }
@@ -65,6 +74,7 @@ fn resolve(args: &[String], explain: bool) -> Result<(), String> {
                 .map_err(|err| err.to_string())?;
         }
     }
+    resolver.merge_args(&overrides).map_err(|err| err.to_string())?;
     let resolution = resolver.resolve().map_err(|err| err.to_string())?;
     println!("profile {}", resolution.profile.name());
     for (key, field) in &resolution.fields {

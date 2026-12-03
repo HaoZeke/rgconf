@@ -131,3 +131,23 @@ fn tempfile_dir() -> PathBuf {
     std::fs::create_dir_all(&dir).expect("temp dir");
     dir
 }
+
+#[test]
+fn cli_applies_molecular_rate_overrides_to_the_ini() {
+    let output = Command::new(rgconf_bin())
+        .args(["resolve", "--profile", "eonLegacyIni", "--ini"])
+        .arg(example_ini())
+        .args([
+            "--lineb-molecular",
+            "--lineb-adjacent-alignment",
+            "--lineb-interpolated-force-clock",
+            "--lineb-interpolated-hessian",
+            "--lineb-image-hessian-step", "0.005",
+        ])
+        .output().unwrap();
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    let result = String::from_utf8(output.stdout).unwrap();
+    for expected in ["lineb.adjacentAlignment=true", "lineb.interpolatedForceClock=true", "lineb.interpolatedHessian=true", "lineb.imageHessianStep=0.005"] {
+        assert!(result.contains(expected), "{result}");
+    }
+}
