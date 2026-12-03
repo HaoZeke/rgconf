@@ -9,16 +9,12 @@ on:
         description: Existing release tag to publish
         type: string
         required: true
-      source_only:
-        description: Publish the tested source distribution independently of platform wheels
-        type: boolean
-        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: pypi-${{ inputs.tag || github.ref_name }}-${{ inputs.source_only && 'source' || 'full' }}
+  group: pypi-${{ inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -55,7 +51,6 @@ jobs:
           if-no-files-found: error
 
   wheels:
-    if: ${{ !inputs.source_only }}
     needs: sdist
     strategy:
       fail-fast: false
@@ -91,9 +86,6 @@ jobs:
 
   publish:
     needs: [sdist, wheels]
-    if: >-
-      always() && !cancelled() && needs.sdist.result == 'success' &&
-      (needs.wheels.result == 'success' || (inputs.source_only && needs.wheels.result == 'skipped'))
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
@@ -113,7 +105,6 @@ jobs:
         run: |
           cd dist
           export LC_ALL=C
-          shopt -s nullglob
           sha256sum *.whl *.tar.gz | sort > expected.sha256
           for attempt in {1..12}; do
             if curl -fsS "https://pypi.org/pypi/rgconf/$VERSION/json" -o published.json &&
