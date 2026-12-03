@@ -914,7 +914,9 @@ fn orca_arm_describes_every_orcac_setting() {
         ("potential.orca.keepFiles", ParamValue::Bool(false)),
         ("potential.orca.timeoutS", ParamValue::Float(3600.0)),
     ] {
-        let spec = cat.get(key).unwrap_or_else(|| panic!("catalog missing {key}"));
+        let spec = cat
+            .get(key)
+            .unwrap_or_else(|| panic!("catalog missing {key}"));
         assert_eq!(spec.default_value, default, "{key}");
     }
     for key in [
@@ -952,9 +954,14 @@ fn orca_arm_resolves_from_toml() {
         .merge_toml(ConfigLayer::JobConfigFile, toml, "job.toml")
         .expect("orca configuration");
     let resolution = resolver.resolve().expect("resolved orca arm");
-    assert_eq!(field(&resolution, "potential.arm").value.to_string(), "orca");
     assert_eq!(
-        field(&resolution, "potential.orca.method").value.to_string(),
+        field(&resolution, "potential.arm").value.to_string(),
+        "orca"
+    );
+    assert_eq!(
+        field(&resolution, "potential.orca.method")
+            .value
+            .to_string(),
         "UKS PBE0"
     );
     assert_eq!(
@@ -986,7 +993,9 @@ fn stochastic_energy_members_follow_the_minor_4_layout() {
     ] {
         assert!(schema.contains(line), "missing {line}");
     }
-    let start = schema.find("struct QmcpackParams {").expect("QmcpackParams");
+    let start = schema
+        .find("struct QmcpackParams {")
+        .expect("QmcpackParams");
     let body = &schema[start..];
     let body = &body[..body.find("\n}\n").expect("end of QmcpackParams")];
     let fields: Vec<&str> = body
@@ -1048,7 +1057,9 @@ fn qmcpack_arm_resolves_from_toml() {
         "qmcpack"
     );
     assert_eq!(
-        field(&resolution, "potential.qmcpack.method").value.to_string(),
+        field(&resolution, "potential.qmcpack.method")
+            .value
+            .to_string(),
         "vmc"
     );
     assert_eq!(
@@ -1171,12 +1182,31 @@ fn neighbor_request_grows_after_systems() {
 fn lineb_molecular_rate_options() {
     let mut resolver = Resolver::new(Profile::EonLegacyIni);
     let options = "[Lineb]\nmolecular = true\nadjacent_alignment = true\ninterpolated_force_clock = true\ninterpolated_hessian = true\nimage_hessian_step = 0.005";
-    resolver.merge_ini(ConfigLayer::JobConfigFile, options, "rate.ini").unwrap();
+    resolver
+        .merge_ini(ConfigLayer::JobConfigFile, options, "rate.ini")
+        .unwrap();
     let resolved = resolver.resolve().unwrap();
-    for key in ["lineb.adjacentAlignment", "lineb.interpolatedForceClock", "lineb.interpolatedHessian"] {
+    for key in [
+        "lineb.adjacentAlignment",
+        "lineb.interpolatedForceClock",
+        "lineb.interpolatedHessian",
+    ] {
         assert_eq!(field(&resolved, key).value, ParamValue::Bool(true));
     }
-    assert_eq!(field(&resolved, "lineb.imageHessianStep").value, ParamValue::Float(0.005));
-    resolver.merge_ini(ConfigLayer::CliFlag, "[Lineb]\nmolecular = false", "override.ini").unwrap();
-    assert!(resolver.resolve().unwrap_err().to_string().contains("adjacent_alignment requires molecular"));
+    assert_eq!(
+        field(&resolved, "lineb.imageHessianStep").value,
+        ParamValue::Float(0.005)
+    );
+    resolver
+        .merge_ini(
+            ConfigLayer::CliFlag,
+            "[Lineb]\nmolecular = false",
+            "override.ini",
+        )
+        .unwrap();
+    assert!(resolver
+        .resolve()
+        .unwrap_err()
+        .to_string()
+        .contains("adjacent_alignment requires molecular"));
 }

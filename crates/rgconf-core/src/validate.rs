@@ -85,11 +85,15 @@ fn check_lineb(fields: &BTreeMap<String, ResolvedField>) -> Result<(), Error> {
             ));
         }
     }
-    if let (Some(adjacent), Some(molecular)) =
-        (fields.get("lineb.adjacentAlignment"), fields.get("lineb.molecular"))
-    {
+    if let (Some(adjacent), Some(molecular)) = (
+        fields.get("lineb.adjacentAlignment"),
+        fields.get("lineb.molecular"),
+    ) {
         if adjacent.value == ParamValue::Bool(true) && molecular.value != ParamValue::Bool(true) {
-            return Err(located(adjacent, "[Lineb] adjacent_alignment requires molecular = true"));
+            return Err(located(
+                adjacent,
+                "[Lineb] adjacent_alignment requires molecular = true",
+            ));
         }
     }
     if let Some(field) = fields.get("lineb.endpointKappa") {
