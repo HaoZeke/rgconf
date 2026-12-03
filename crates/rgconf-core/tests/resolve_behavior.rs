@@ -1210,3 +1210,23 @@ fn lineb_molecular_rate_options() {
         .to_string()
         .contains("adjacent_alignment requires molecular"));
 }
+
+#[test]
+fn lineb_search_model_resolves_from_ini() {
+    let mut resolver = Resolver::new(Profile::EonLegacyIni);
+    assert_eq!(
+        field(&resolver.resolve().unwrap(), "lineb.searchModel").value,
+        ParamValue::Text("direct".into())
+    );
+    resolver
+        .merge_ini(
+            ConfigLayer::JobConfigFile,
+            "[Lineb]\nsearch_model = gpridge",
+            "path.ini",
+        )
+        .unwrap();
+    assert_eq!(
+        field(&resolver.resolve().unwrap(), "lineb.searchModel").value,
+        ParamValue::Text("gpridge".into())
+    );
+}

@@ -170,6 +170,18 @@ struct InstantonPatch {
 
 # Fixed-energy line-integral NEB. Energy and both tolerances retain presence
 # across configuration overlays. The physical constants use eV, amu, Å and K.
+enum LinebSearchModel {
+  direct @0;
+  gpridge @1;
+}
+
+struct OptLinebSearchModel {
+  union {
+    unset @0 :Void;
+    value @1 :LinebSearchModel;
+  }
+}
+
 struct LinebConfig {
   initialPath @0 :Text = "" $Common.mutability(restartOnly) $Common.meta(
     aliases = [(format = "ini", section = "Lineb", key = "initial_path")],
@@ -331,6 +343,11 @@ struct LinebConfig {
     cliFlags = ["--lineb-adjacent-alignment"],
     doc = "Align each molecular image to its predecessor. Requires molecular alignment."
   );
+  searchModel @24 :LinebSearchModel = direct $Common.mutability(restartOnly) $Common.meta(
+    aliases = [(format = "ini", section = "Lineb", key = "search_model")],
+    cliFlags = ["--lineb-search-model"],
+    doc = "Select direct potential evaluation or gpridge-assisted image search. The physical potential verifies the final band."
+  );
 }
 
 struct LinebPatch {
@@ -358,6 +375,7 @@ struct LinebPatch {
   interpolatedHessian @21 :Common.OptBool;
   imageHessianStep @22 :Common.OptFloat64;
   adjacentAlignment @23 :Common.OptBool;
+  searchModel @24 :OptLinebSearchModel;
 }
 
 struct FfsConfig {
