@@ -1177,6 +1177,6 @@ fn lineb_molecular_rate_options() {
         assert_eq!(field(&resolved, key).value, ParamValue::Bool(true));
     }
     assert_eq!(field(&resolved, "lineb.imageHessianStep").value, ParamValue::Float(0.005));
-    resolver.merge_ini(ConfigLayer::CommandLine, "[Lineb]\nmolecular = false", "override.ini").unwrap();
+    resolver.merge_ini(ConfigLayer::CliFlag, "[Lineb]\nmolecular = false", "override.ini").unwrap();
     assert!(resolver.resolve().unwrap_err().to_string().contains("adjacent_alignment requires molecular"));
 }
