@@ -27,7 +27,8 @@
     (let ((chunks '())
           (in-src nil))
       (while (not (eobp))
-        (let ((line (rgconf-verbatim (buffer-substring-no-properties (line-beginning-position) (line-end-position)))))
+        (let* ((raw (buffer-substring-no-properties (line-beginning-position) (line-end-position)))
+               (line (if in-src raw (rgconf-verbatim raw))))
           (cond
            ((and in-src (string-match "^#\\+END_SRC" line))
             (setq in-src nil)
