@@ -1230,3 +1230,22 @@ fn lineb_search_model_resolves_from_ini() {
         ParamValue::Text("gpridge".into())
     );
 }
+
+#[test]
+fn lineb_host_sections_share_aliases_types_and_validation() {
+    let hits = rgconf::input::parse_lineb_sections(
+        r#"{"main":{"job":"lineb"},"MorsePt":{"cutoff":5},"lineb":{"search_model":"gpridge"},"GPR Dimer":{"gpr_jitter_variance":"0.03"}}"#,
+        "client.ini",
+    ).unwrap();
+    let mut resolver = Resolver::new(Profile::EonLegacyIni);
+    resolver
+        .merge_assignments(ConfigLayer::JobConfigFile, hits)
+        .unwrap();
+    let fields = resolver.resolve().unwrap().values_json();
+    assert_eq!(fields["lineb.searchModel"], "gpridge");
+    assert_eq!(fields["surrogateGp.jitterVariance"], 0.03);
+    assert!(
+        rgconf::input::parse_lineb_sections(r#"{"surrogateGp":{"misspelled":1}}"#, "params")
+            .is_err()
+    );
+}

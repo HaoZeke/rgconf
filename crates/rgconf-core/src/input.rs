@@ -77,6 +77,90 @@ pub fn parse_ini(text: &str, path: &str) -> Result<Vec<Assignment>, Error> {
     Ok(out)
 }
 
+/// Resolve the LI-NEB and GP portions of a sectioned eOn document. The host
+/// owns all other sections. INIReader supplies lowercase names and string
+/// values, while native JSON documents retain their scalar types.
+pub fn parse_lineb_sections(text: &str, path: &str) -> Result<Vec<Assignment>, Error> {
+    let cat = catalog()?;
+    let document: serde_json::Map<String, Json> = serde_json::from_str(text)
+        .map_err(|e| Error::located(path, e.line() as u32, e.column() as u32, "", e.to_string()))?;
+    let groups = [
+        "lineb",
+        "surrogateGp",
+        "acquisition",
+        "trust",
+        "uncertainty",
+    ];
+    let mut names = BTreeMap::new();
+    for spec in &cat.params {
+        let Some((group, key)) = spec.key.split_once('.') else {
+            continue;
+        };
+        if !groups.contains(&group) {
+            continue;
+        }
+        names.insert(
+            (group.to_ascii_lowercase(), key.to_ascii_lowercase()),
+            (group, key),
+        );
+        for alias in &spec.aliases {
+            if alias.format == "ini" {
+                names.insert(
+                    (
+                        alias.section.to_ascii_lowercase(),
+                        alias.key.to_ascii_lowercase(),
+                    ),
+                    (alias.section.as_str(), alias.key.as_str()),
+                );
+            }
+        }
+    }
+    let mut out = Vec::new();
+    for (section, fields) in document {
+        let owned = groups
+            .iter()
+            .any(|group| section.eq_ignore_ascii_case(group));
+        let section_lower = section.to_ascii_lowercase();
+        let Some(fields) = fields.as_object() else {
+            if owned {
+                return Err(Error::located(
+                    path,
+                    1,
+                    1,
+                    &section,
+                    "expected a section object",
+                ));
+            }
+            continue;
+        };
+        for (key, value) in fields {
+            if let Some(&(catalog_section, catalog_key)) =
+                names.get(&(section_lower.clone(), key.to_ascii_lowercase()))
+            {
+                push_named(
+                    cat,
+                    "ini",
+                    catalog_section,
+                    catalog_key,
+                    json_scalar(value),
+                    path,
+                    1,
+                    &mut out,
+                )?;
+            } else if owned {
+                return Err(Error::located(
+                    path,
+                    1,
+                    1,
+                    format!("[{section}] {key}"),
+                    "unknown parameter",
+                ));
+            }
+        }
+    }
+    Ok(out)
+}
+
 pub fn parse_toml(text: &str, path: &str) -> Result<Vec<Assignment>, Error> {
     let cat = catalog()?;
     let parsed: Toml = toml::from_str(text).map_err(|err| {

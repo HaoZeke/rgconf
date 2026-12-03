@@ -33,8 +33,16 @@ rgconf_cargo = custom_target(
         '@OUTPUT0@',
         '@OUTPUT1@',
     ],
-    install: false,
+    install: true,
+    install_dir: get_option('libdir'),
     build_by_default: true,
 )
 
 install_headers('include/rgconf.h')
+
+import('pkgconfig').generate(
+    name: 'rgconf',
+    description: 'Shared parameter resolver C ABI',
+    libraries: ['-lrgconf_c_abi'],
+    version: meson.project_version(),
+)

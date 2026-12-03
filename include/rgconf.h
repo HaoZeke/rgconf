@@ -32,6 +32,11 @@ int rgconf_resolve_ini(const char *profile, const char *text, const char *path, 
  * The caller releases the returned buffer with rgconf_free. */
 int rgconf_resolve_ini_fields_json(const char *profile, const char *text, const char *path, char **out_text);
 
+/* Resolve sectioned eOn JSON (including INI-derived string values) for LI-NEB.
+ * Canonical search groups and registered INI aliases share the catalog's
+ * validation. Unrelated host fields are ignored. Release output with rgconf_free. */
+int rgconf_resolve_lineb_sections_json(const char *profile, const char *text, const char *path, char **out_text);
+
 /* Apply one runtime edit to a fresh profile resolution.
  * checkpoint is 0 for a live call and 1 for a checkpoint restart. */
 int rgconf_apply_edit(const char *profile, const char *key, const char *value, int checkpoint, char **out_text);

@@ -80,7 +80,7 @@ pub extern "C" fn rgconf_resolve_ini(
     path: *const c_char,
     out_text: *mut *mut c_char,
 ) -> c_int {
-    resolve_ini_output(profile, text, path, out_text, false)
+    resolve_ini_output(profile, text, path, out_text, ResolutionFormat::Ini)
 }
 
 #[no_mangle]
@@ -91,7 +91,29 @@ pub extern "C" fn rgconf_resolve_ini_fields_json(
     path: *const c_char,
     out_text: *mut *mut c_char,
 ) -> c_int {
-    resolve_ini_output(profile, text, path, out_text, true)
+    resolve_ini_output(profile, text, path, out_text, ResolutionFormat::IniFields)
+}
+
+enum ResolutionFormat {
+    Ini,
+    IniFields,
+    LinebSections,
+}
+
+#[no_mangle]
+pub extern "C" fn rgconf_resolve_lineb_sections_json(
+    profile: *const c_char,
+    text: *const c_char,
+    path: *const c_char,
+    out_text: *mut *mut c_char,
+) -> c_int {
+    resolve_ini_output(
+        profile,
+        text,
+        path,
+        out_text,
+        ResolutionFormat::LinebSections,
+    )
 }
 
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
@@ -100,7 +122,7 @@ fn resolve_ini_output(
     text: *const c_char,
     path: *const c_char,
     out_text: *mut *mut c_char,
-    fields: bool,
+    format: ResolutionFormat,
 ) -> c_int {
     let result = catch_unwind(AssertUnwindSafe(|| {
         if out_text.is_null() {
@@ -113,13 +135,19 @@ fn resolve_ini_output(
         let text = c_str(text, "text")?;
         let path = c_str(path, "path")?;
         let mut resolver = Resolver::new(profile);
-        if !text.is_empty() {
+        if matches!(format, ResolutionFormat::LinebSections) {
+            let hits =
+                rgconf::input::parse_lineb_sections(text, path).map_err(|err| err.to_string())?;
+            resolver
+                .merge_assignments(ConfigLayer::JobConfigFile, hits)
+                .map_err(|err| err.to_string())?;
+        } else if !text.is_empty() {
             resolver
                 .merge_ini(ConfigLayer::JobConfigFile, text, path)
                 .map_err(|err| err.to_string())?;
         }
         let resolution = resolver.resolve().map_err(|err| err.to_string())?;
-        Ok(if fields {
+        Ok(if !matches!(format, ResolutionFormat::Ini) {
             resolution.values_json().to_string()
         } else {
             resolution.to_string()
