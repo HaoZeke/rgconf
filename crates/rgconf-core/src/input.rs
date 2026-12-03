@@ -131,14 +131,20 @@ const LINEB_GROUPS: &[&str] = &[
 ];
 type LinebNames<'a> = BTreeMap<(String, String), (&'a ParamSpec, Option<&'a Alias>)>;
 
+pub(crate) fn is_lineb_field(name: &str) -> bool {
+    name == "gpridge.bandExtensions.maxInnerIterations"
+        || name
+            .split_once('.')
+            .is_some_and(|(group, _)| LINEB_GROUPS.contains(&group))
+}
+
 fn lineb_names(cat: &Catalog) -> LinebNames<'_> {
     let mut names = BTreeMap::new();
     for spec in &cat.params {
         let Some((group, key)) = spec.key.split_once('.') else {
             continue;
         };
-        if !LINEB_GROUPS.contains(&group) && spec.key != "gpridge.bandExtensions.maxInnerIterations"
-        {
+        if !is_lineb_field(&spec.key) {
             continue;
         }
         names.insert(

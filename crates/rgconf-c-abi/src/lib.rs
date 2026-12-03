@@ -164,10 +164,12 @@ fn resolve_ini_output(
                 .map_err(|err| err.to_string())?;
         }
         let resolution = resolver.resolve().map_err(|err| err.to_string())?;
-        Ok(if !matches!(format, ResolutionFormat::Ini) {
-            resolution.values_json().to_string()
-        } else {
-            resolution.to_string()
+        Ok(match format {
+            ResolutionFormat::Ini => resolution.to_string(),
+            ResolutionFormat::IniFields => resolution.values_json().to_string(),
+            ResolutionFormat::LinebIni | ResolutionFormat::LinebSections => {
+                resolution.lineb_values_json().to_string()
+            }
         })
     }));
     match result {

@@ -117,8 +117,18 @@ impl std::fmt::Display for Resolution {
 impl Resolution {
     /// Canonical parameters with their resolved scalar and list types.
     pub fn values_json(&self) -> serde_json::Value {
+        self.selected_values_json(|_| true)
+    }
+
+    /// Typed settings shared by LI-NEB hosts and standalone searches.
+    pub fn lineb_values_json(&self) -> serde_json::Value {
+        self.selected_values_json(input::is_lineb_field)
+    }
+
+    fn selected_values_json(&self, keep: impl Fn(&str) -> bool) -> serde_json::Value {
         self.fields
             .iter()
+            .filter(|(key, _)| keep(key))
             .map(|(key, field)| {
                 use serde_json::Value;
                 let value = match &field.value {

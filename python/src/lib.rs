@@ -45,7 +45,7 @@ fn resolve_lineb_ini_fields_json(profile: &str, text: &str, path: &str) -> PyRes
     };
     Ok(resolve()
         .map_err(|err| pyo3::exceptions::PyValueError::new_err(err.to_string()))?
-        .values_json()
+        .lineb_values_json()
         .to_string())
 }
 
