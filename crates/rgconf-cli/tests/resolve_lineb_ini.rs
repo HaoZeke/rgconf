@@ -103,7 +103,10 @@ molecular = false
         .output()
         .expect("spawn rgconf");
     let stdout = String::from_utf8_lossy(&output.stdout);
-    assert!(stdout.contains("lineb.resultCache=my-results.db"), "{stdout}");
+    assert!(
+        stdout.contains("lineb.resultCache=my-results.db"),
+        "{stdout}"
+    );
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(
         output.status.success(),
@@ -142,12 +145,23 @@ fn cli_applies_molecular_rate_overrides_to_the_ini() {
             "--lineb-adjacent-alignment",
             "--lineb-interpolated-force-clock",
             "--lineb-interpolated-hessian",
-            "--lineb-image-hessian-step", "0.005",
+            "--lineb-image-hessian-step",
+            "0.005",
         ])
-        .output().unwrap();
-    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
     let result = String::from_utf8(output.stdout).unwrap();
-    for expected in ["lineb.adjacentAlignment=true", "lineb.interpolatedForceClock=true", "lineb.interpolatedHessian=true", "lineb.imageHessianStep=0.005"] {
+    for expected in [
+        "lineb.adjacentAlignment=true",
+        "lineb.interpolatedForceClock=true",
+        "lineb.interpolatedHessian=true",
+        "lineb.imageHessianStep=0.005",
+    ] {
         assert!(result.contains(expected), "{result}");
     }
 }

@@ -74,7 +74,9 @@ fn resolve(args: &[String], explain: bool) -> Result<(), String> {
                 .map_err(|err| err.to_string())?;
         }
     }
-    resolver.merge_args(&overrides).map_err(|err| err.to_string())?;
+    resolver
+        .merge_args(&overrides)
+        .map_err(|err| err.to_string())?;
     let resolution = resolver.resolve().map_err(|err| err.to_string())?;
     println!("profile {}", resolution.profile.name());
     for (key, field) in &resolution.fields {
