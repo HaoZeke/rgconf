@@ -50,3 +50,10 @@ def test_lineb_proposal_budget_is_independent_of_gp_fit_iterations():
     assert fields["gpridge.bandExtensions.maxInnerIterations"] == 6
     assert fields["surrogateGp.maxIterations"] == 400
     assert fields["surrogateGp.jitterVariance"] == 0.03
+
+
+def test_eon_lineb_resolves_the_selected_potential():
+    ini = "[Main]\njob = lineb\n[Potential]\npotential = morse_pt\n[Lineb]\nenergy = -0.55\n"
+    resolved = resolve_ini("eonLegacyIni", ini)
+    assert "potential.arm=morse " in resolved
+    assert "lineb.energyEv=-0.55 " in resolved

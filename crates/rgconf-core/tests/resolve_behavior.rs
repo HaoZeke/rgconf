@@ -1269,3 +1269,92 @@ fn lineb_proposal_budget_preserves_condition_driven_and_integer_limits() {
         assert!(rgconf::input::parse_lineb_ini(&text, "job.ini").is_err());
     }
 }
+
+const EON_LINEB_MORSE_INI: &str = "\
+[Main]
+job = lineb
+
+[Potential]
+potential = morse_pt
+
+[Lineb]
+initial_path = seed.con
+energy = -0.5543603096816405
+opt_tol = 0.01
+perp_tol = 0.01
+beads = 0
+molecular = false
+";
+
+#[test]
+fn eon_potential_selection_resolves_the_morse_arm() {
+    let mut resolver = Resolver::new(Profile::EonLegacyIni);
+    resolver
+        .merge_ini(ConfigLayer::JobConfigFile, EON_LINEB_MORSE_INI, "config.ini")
+        .unwrap();
+    let resolution = resolver.resolve().unwrap();
+    assert_eq!(
+        field(&resolution, "potential.arm").value.to_string(),
+        "morse"
+    );
+}
+
+#[test]
+fn eon_potential_selection_maps_the_external_program() {
+    let mut resolver = Resolver::new(Profile::EonLegacyIni);
+    resolver
+        .merge_ini(
+            ConfigLayer::JobConfigFile,
+            "[Potential]\npotential = ext_pot\n",
+            "config.ini",
+        )
+        .unwrap();
+    let resolution = resolver.resolve().unwrap();
+    assert_eq!(
+        field(&resolution, "potential.arm").value.to_string(),
+        "external"
+    );
+}
+
+#[test]
+fn eon_potential_names_stay_scoped_to_the_selector() {
+    let mut canonical = Resolver::new(Profile::RgconfCanonical);
+    let arm = canonical
+        .merge_toml(
+            ConfigLayer::ProjectToml,
+            "[potential]\narm = \"morse_pt\"\n",
+            "proj.toml",
+        )
+        .and_then(|()| canonical.resolve().map(|_| ()));
+    assert!(arm.is_err(), "canonical arm accepted an eOn token");
+
+    let mut accepted = Resolver::new(Profile::RgconfCanonical);
+    accepted
+        .merge_toml(
+            ConfigLayer::ProjectToml,
+            "[optimizer]\npreconKind = \"morse\"\n",
+            "proj.toml",
+        )
+        .unwrap();
+    accepted.resolve().unwrap();
+
+    let mut precon = Resolver::new(Profile::RgconfCanonical);
+    let kind = precon
+        .merge_toml(
+            ConfigLayer::ProjectToml,
+            "[optimizer]\npreconKind = \"morse_pt\"\n",
+            "proj.toml",
+        )
+        .and_then(|()| precon.resolve().map(|_| ()));
+    assert!(kind.is_err(), "preconditioner accepted the potential token");
+
+    let mut unknown = Resolver::new(Profile::EonLegacyIni);
+    let token = unknown
+        .merge_ini(
+            ConfigLayer::JobConfigFile,
+            "[Potential]\npotential = not_a_potential\n",
+            "config.ini",
+        )
+        .and_then(|()| unknown.resolve().map(|_| ()));
+    assert!(token.is_err(), "unknown potential token accepted");
+}

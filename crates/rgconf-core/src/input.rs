@@ -603,7 +603,31 @@ pub fn apply_transform(name: &str, value: ParamValue) -> Result<ParamValue, Erro
         let count = u64::try_from(base).map_err(|_| Error::message("image count does not fit"))?;
         return Ok(ParamValue::Uint(count + 2));
     }
+    if name == "eon_potential_selection" {
+        return eon_potential_selection(value);
+    }
     Err(Error::message(format!("unknown value transform `{name}`")))
+}
+
+/// Map an eOn `[Potential] potential` token onto the potential union arm.
+///
+/// eOn names two backends differently from the union: `morse_pt` is the
+/// platinum Morse potential and `ext_pot` the external-program potential.
+/// Every other token passes through and is checked against the arms. The
+/// mapping applies to this alias only, so other enums never see it.
+fn eon_potential_selection(value: ParamValue) -> Result<ParamValue, Error> {
+    let ParamValue::Text(text) = value else {
+        return Err(Error::message(format!(
+            "potential selection must be a name, not {value}"
+        )));
+    };
+    let folded = text.trim().to_ascii_lowercase();
+    let arm = match folded.as_str() {
+        "morse_pt" => "morse",
+        "ext_pot" => "external",
+        _ => return Ok(ParamValue::Text(text)),
+    };
+    Ok(ParamValue::Text(arm.to_string()))
 }
 
 fn coerce_for(
