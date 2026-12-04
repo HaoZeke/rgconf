@@ -2,6 +2,15 @@
 
 <!-- towncrier release notes start -->
 
+## [0.2.1] - 2026-12-04
+
+### Fixed
+
+- The eOn INI reader resolves `[Potential] potential` to the potential union
+  arm, mapping `morse_pt` to `morse` and `ext_pot` to `external`. The mapping
+  applies to that key only, so other enums still reject eOn potential names.
+
+
 ## [0.2.0] - 2026-12-03
 
 ### Added

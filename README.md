@@ -11,11 +11,11 @@ ABI, and Python bindings.
 
 ## Install
 
-Install the 0.2.0 CLI from crates.io and the matching Python binding from PyPI.
+Install the 0.2.1 CLI from crates.io and the matching Python binding from PyPI.
 
 ```console
-cargo install --locked rgconf-cli --version 0.2.0
-python -m pip install "rgconf==0.2.0"
+cargo install --locked rgconf-cli --version 0.2.1
+python -m pip install "rgconf==0.2.1"
 ```
 
 For a development checkout, use `cargo install --locked --path crates/rgconf-cli`

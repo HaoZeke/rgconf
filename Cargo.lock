@@ -542,7 +542,7 @@ dependencies = [
 
 [[package]]
 name = "rgconf"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "ed25519-dalek",
  "proptest",
@@ -555,21 +555,21 @@ dependencies = [
 
 [[package]]
 name = "rgconf-c-abi"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "rgconf",
 ]
 
 [[package]]
 name = "rgconf-cli"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "rgconf",
 ]
 
 [[package]]
 name = "rgconf-python"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "pyo3",
  "rgconf",
