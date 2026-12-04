@@ -1290,7 +1290,11 @@ molecular = false
 fn eon_potential_selection_resolves_the_morse_arm() {
     let mut resolver = Resolver::new(Profile::EonLegacyIni);
     resolver
-        .merge_ini(ConfigLayer::JobConfigFile, EON_LINEB_MORSE_INI, "config.ini")
+        .merge_ini(
+            ConfigLayer::JobConfigFile,
+            EON_LINEB_MORSE_INI,
+            "config.ini",
+        )
         .unwrap();
     let resolution = resolver.resolve().unwrap();
     assert_eq!(
