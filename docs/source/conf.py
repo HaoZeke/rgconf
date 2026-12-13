@@ -8,5 +8,5 @@ templates_path = ["_templates"]
 exclude_patterns = []
 html_theme = "alabaster"
 html_title = "rgconf 0.2.1"
-html_baseurl = "https://omnipotentrpc.github.io/rgconf/"
+html_baseurl = "https://rgconf.rgoswami.me/"
 html_extra_path = [".nojekyll"]

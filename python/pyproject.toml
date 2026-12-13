@@ -23,8 +23,8 @@ classifiers = [
 dynamic = ["version"]
 
 [project.urls]
-Homepage = "https://omnipotentrpc.github.io/rgconf/"
-Documentation = "https://omnipotentrpc.github.io/rgconf/"
+Homepage = "https://rgconf.rgoswami.me/"
+Documentation = "https://rgconf.rgoswami.me/"
 Repository = "https://github.com/OmniPotentRPC/rgconf"
 Changelog = "https://github.com/OmniPotentRPC/rgconf/blob/main/CHANGELOG.md"
 

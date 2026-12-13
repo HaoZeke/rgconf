@@ -60,9 +60,9 @@ print(resolved)
 
 ## Documentation
 
-The [user guide](https://omnipotentrpc.github.io/rgconf/) covers resolution,
+The [user guide](https://rgconf.rgoswami.me/) covers resolution,
 schema extension, deprecation, parameters, precedence, and upstream
-compatibility. The [Rust API reference](https://omnipotentrpc.github.io/rgconf/api/rgconf/)
+compatibility. The [Rust API reference](https://rgconf.rgoswami.me/api/rgconf/)
 is built from the same release tag as the manual. See the
 [changelog](https://github.com/OmniPotentRPC/rgconf/blob/main/CHANGELOG.md) for
 release notes.
