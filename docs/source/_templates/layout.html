@@ -1,0 +1,8 @@
+{# Copyright 2023--present rgconf developers #}
+{% extends "!layout.html" %}
+{% block extrahead %}
+  {{ super() }}
+  <!-- Antics analytics -->
+  <script defer src="https://antics-api.turtletech.us/antics.js" data-token="b26897f76bf64978a6f938717a0732b7"></script>
+  <script>window.antics=window.antics||{event:function(){}};document.addEventListener('click',function(e){var a=e.target.closest('a');if(a&&a.hostname&&a.hostname!==location.hostname)antics.event('Outbound Link',{url:a.href});});</script>
+{% endblock %}
