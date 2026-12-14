@@ -93,8 +93,105 @@ impl ScalarKind {
                 other => Ok(ParamValue::Text(other.to_string())),
             },
             Self::Enum(names) => coerce_enum(names, value),
-            Self::IntList | Self::FloatList | Self::TextList => Ok(value.clone()),
+            Self::IntList => coerce_int_list(value),
+            Self::FloatList => coerce_float_list(value),
+            Self::TextList => coerce_text_list(value),
         }
+    }
+}
+
+fn list_tokens(text: &str) -> Vec<&str> {
+    let trimmed = text.trim();
+    let inner = match trimmed
+        .strip_prefix('[')
+        .and_then(|rest| rest.strip_suffix(']'))
+    {
+        Some(body) => body,
+        None => trimmed,
+    };
+    inner
+        .split(',')
+        .map(str::trim)
+        .filter(|item| !item.is_empty())
+        .collect()
+}
+
+fn coerce_int_list(value: &ParamValue) -> Result<ParamValue, Error> {
+    match value {
+        ParamValue::IntList(items) => Ok(ParamValue::IntList(items.clone())),
+        ParamValue::Int(number) => Ok(ParamValue::IntList(vec![*number])),
+        ParamValue::Uint(number) => i64::try_from(*number)
+            .map(|item| ParamValue::IntList(vec![item]))
+            .map_err(|_| {
+                Error::message(format!(
+                    "unsigned value {number} does not fit an integer list"
+                ))
+            }),
+        ParamValue::Text(text) => {
+            let mut items = Vec::new();
+            for token in list_tokens(text) {
+                let parsed = parse_loose_number(token)?;
+                match coerce_int(&parsed)? {
+                    ParamValue::Int(number) => items.push(number),
+                    other => {
+                        return Err(Error::message(format!(
+                            "expected an integer list element, found {other}"
+                        )));
+                    }
+                }
+            }
+            Ok(ParamValue::IntList(items))
+        }
+        other => Err(Error::message(format!(
+            "expected an integer list, found {other}"
+        ))),
+    }
+}
+
+fn coerce_float_list(value: &ParamValue) -> Result<ParamValue, Error> {
+    match value {
+        ParamValue::FloatList(items) => Ok(ParamValue::FloatList(items.clone())),
+        ParamValue::IntList(items) => Ok(ParamValue::FloatList(
+            items.iter().map(|item| *item as f64).collect(),
+        )),
+        ParamValue::Float(number) => Ok(ParamValue::FloatList(vec![*number])),
+        ParamValue::Int(number) => Ok(ParamValue::FloatList(vec![*number as f64])),
+        ParamValue::Uint(number) => Ok(ParamValue::FloatList(vec![*number as f64])),
+        ParamValue::Text(text) => {
+            let mut items = Vec::new();
+            for token in list_tokens(text) {
+                let parsed = parse_loose_number(token)?;
+                match coerce_float(&parsed)? {
+                    ParamValue::Float(number) => items.push(number),
+                    other => {
+                        return Err(Error::message(format!(
+                            "expected a float list element, found {other}"
+                        )));
+                    }
+                }
+            }
+            Ok(ParamValue::FloatList(items))
+        }
+        other => Err(Error::message(format!(
+            "expected a float list, found {other}"
+        ))),
+    }
+}
+
+fn coerce_text_list(value: &ParamValue) -> Result<ParamValue, Error> {
+    match value {
+        ParamValue::TextList(items) => Ok(ParamValue::TextList(items.clone())),
+        ParamValue::IntList(items) if items.is_empty() => Ok(ParamValue::TextList(Vec::new())),
+        ParamValue::FloatList(items) if items.is_empty() => Ok(ParamValue::TextList(Vec::new())),
+        ParamValue::Text(text) => Ok(ParamValue::TextList(
+            list_tokens(text)
+                .into_iter()
+                .map(|item| item.trim_matches('"').trim_matches('\'').to_string())
+                .collect(),
+        )),
+        other => Err(Error::message(format!(
+            "expected a text list, found {other}"
+        ))),
     }
 }
 
@@ -226,6 +323,13 @@ pub fn lookup_enum(names: &[String], raw: &str) -> Option<String> {
     if let Some(found) = names
         .iter()
         .find(|name| name.eq_ignore_ascii_case(raw.trim()))
+    {
+        return Some(found.clone());
+    }
+    let compact = folded.replace('_', "");
+    if let Some(found) = names
+        .iter()
+        .find(|name| name.eq_ignore_ascii_case(&compact))
     {
         return Some(found.clone());
     }

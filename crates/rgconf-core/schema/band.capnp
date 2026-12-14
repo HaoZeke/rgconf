@@ -419,6 +419,78 @@ struct SolidStateBandPatch {
   preconditionCell @6 :Common.OptBool;
 }
 
+enum BandMetricKind {
+  euclidean @0;
+  massWeighted @1;
+  descriptorRiemannian @2;
+  descriptorSpaceOptimizer @3;
+}
+
+struct OptBandMetricKind {
+  union {
+    unset @0 :Void;
+    value @1 :BandMetricKind;
+  }
+}
+
+struct BandMetricConfig {
+  kind @0 :BandMetricKind = euclidean $Common.mutability(restartOnly) $Common.meta(
+    aliases = [
+      (format = "ini", section = "SOAP NEB", key = "soap_neb_mode"),
+      (format = "ini", section = "Nudged Elastic Band", key = "metric"),
+      (format = "toml", section = "band.metric", key = "kind")
+    ],
+    cliFlags = ["--band-metric"],
+    doc = "Metric space used for band distances, tangents, and spring projections."
+  );
+  tikhonovDamping @1 :Float64 = 0.01 $Common.mutability(mutableLive) $Common.meta(
+    dimension = dimensionless,
+    unit = none,
+    bounds = (hasMinInclusive = true, minInclusive = 0.0),
+    aliases = [
+      (format = "ini", section = "SOAP NEB", key = "tikhonov_lambda"),
+      (format = "toml", section = "band.metric", key = "tikhonov_damping")
+    ],
+    cliFlags = ["--band-metric-tikhonov-damping"],
+    doc = "Tikhonov regularization parameter for descriptor-to-Cartesian metric pullback."
+  );
+  projectTangentToManifold @2 :Bool = true $Common.mutability(betweenStepsWithHook) $Common.meta(
+    aliases = [
+      (format = "ini", section = "SOAP NEB", key = "project_tangent_to_manifold"),
+      (format = "toml", section = "band.metric", key = "project_tangent_to_manifold")
+    ],
+    cliFlags = ["--band-metric-project-tangent"],
+    doc = "Project band tangents onto the descriptor manifold."
+  );
+  geodesicDescriptorInit @3 :Bool = false $Common.mutability(restartOnly) $Common.meta(
+    aliases = [
+      (format = "ini", section = "SOAP NEB", key = "geodesic_descriptor_init"),
+      (format = "toml", section = "band.metric", key = "geodesic_descriptor_init")
+    ],
+    cliFlags = ["--band-metric-geodesic-init"],
+    doc = "Initialize the band as a geodesic in descriptor space."
+  );
+  maxCartMoveAngstrom @4 :Float64 = 0.05 $Common.mutability(mutableLive) $Common.meta(
+    dimension = length,
+    unit = angstrom,
+    bounds = (hasMinExclusive = true, minExclusive = 0.0),
+    aliases = [
+      (format = "ini", section = "SOAP NEB", key = "max_move"),
+      (format = "toml", section = "band.metric", key = "max_cart_move_angstrom")
+    ],
+    cliFlags = ["--band-metric-max-cart-move"],
+    doc = "Maximum Cartesian pullback displacement per step in Angstrom."
+  );
+}
+
+struct BandMetricPatch {
+  kind @0 :OptBandMetricKind;
+  tikhonovDamping @1 :Common.OptFloat64;
+  projectTangentToManifold @2 :Common.OptBool;
+  geodesicDescriptorInit @3 :Common.OptBool;
+  maxCartMoveAngstrom @4 :Common.OptFloat64;
+}
+
 struct BandConfig {
   methodKind @0 :BandMethodKind = nudgedElasticBand $Common.mutability(restartOnly);
   # Total images including both fixed endpoints (minimum 3: reactant + >=1 interior + product).
@@ -450,6 +522,7 @@ struct BandConfig {
   minimizeEndpoints @13 :Bool = false $Common.mutability(restartOnly);
   removeTranslationRotation @14 :Bool = false $Common.mutability(betweenStepsWithHook);
   growingStringFrontierTol @15 :Float64 = 0.1 $Common.mutability(mutableLive);
+  metric @16 :BandMetricConfig;
 }
 
 struct BandPatch {
@@ -469,4 +542,5 @@ struct BandPatch {
   minimizeEndpoints @13 :Common.OptBool;
   removeTranslationRotation @14 :Common.OptBool;
   growingStringFrontierTol @15 :Common.OptFloat64;
+  metric @16 :BandMetricPatch;
 }

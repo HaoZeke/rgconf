@@ -43,6 +43,10 @@ const SCHEMA_FILES: &[(&str, &str)] = &[
         "gpridge.capnp",
         include_str!("../schema/gpridge.capnp"),
     ),
+    (
+        "descriptor.capnp",
+        include_str!("../schema/descriptor.capnp"),
+    ),
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -203,8 +207,15 @@ fn build_catalog() -> Result<Catalog, Error> {
     if model.structs.contains_key("GpridgeConfig") {
         walk(&model, "GpridgeConfig", "gpridge", &mut params, &mut stack)?;
     }
+    stack.clear();
+    if model.structs.contains_key("RgDescConfig") {
+        walk(&model, "RgDescConfig", "", &mut params, &mut stack)?;
+    }
     params.retain(|spec| {
-        spec.key != "gpridge.canonical" && !spec.key.starts_with("gpridge.canonical.")
+        spec.key != "gpridge.canonical"
+            && !spec.key.starts_with("gpridge.canonical.")
+            && spec.key != "canonical"
+            && !spec.key.starts_with("canonical.")
     });
     let mut by_key = HashMap::new();
     for (index, spec) in params.iter().enumerate() {
@@ -316,6 +327,8 @@ fn section_owner(section: &str) -> Option<&'static str> {
         "Prefactor" => "prefactor",
         "Instanton" => "instanton",
         "Lineb" | "lineb" => "lineb",
+        "descriptor" | "soap" => "descriptor",
+        "pullback" => "pullback",
         "Debug" | "debug" => "debug",
         "Serve" => "serve",
         "run" => "run",
@@ -375,7 +388,7 @@ fn walk(
         );
     }
     for field in &def.fields {
-        if field.name == "canonical" && prefix == "gpridge" {
+        if field.name == "canonical" && matches!(struct_name, "GpridgeConfig" | "RgDescConfig") {
             continue;
         }
         if field.name == "hydratedArchive" || field.type_name.ends_with("HydratedRunArchive") {
@@ -504,10 +517,51 @@ fn parse_default(kind: &ScalarKind, text: Option<&str>) -> ParamValue {
                 Err(_) => ParamValue::Text(unquoted),
             }
         }
-        ScalarKind::IntList => ParamValue::IntList(Vec::new()),
-        ScalarKind::FloatList => ParamValue::FloatList(Vec::new()),
-        ScalarKind::TextList => ParamValue::TextList(Vec::new()),
+        ScalarKind::IntList => parse_int_list(&unquoted),
+        ScalarKind::FloatList => parse_float_list(&unquoted),
+        ScalarKind::TextList => parse_text_list(&unquoted),
     }
+}
+
+fn list_elements(text: &str) -> Vec<&str> {
+    let inner = match text
+        .trim()
+        .strip_prefix('[')
+        .and_then(|rest| rest.strip_suffix(']'))
+    {
+        Some(body) => body,
+        None => text.trim(),
+    };
+    inner
+        .split(',')
+        .map(str::trim)
+        .filter(|item| !item.is_empty())
+        .collect()
+}
+
+fn parse_int_list(text: &str) -> ParamValue {
+    let mut values = Vec::new();
+    for item in list_elements(text) {
+        if let Ok(number) = item.parse::<i64>() {
+            values.push(number);
+        }
+    }
+    ParamValue::IntList(values)
+}
+
+fn parse_float_list(text: &str) -> ParamValue {
+    let mut values = Vec::new();
+    for item in list_elements(text) {
+        if let Ok(number) = item.parse::<f64>() {
+            values.push(number);
+        }
+    }
+    ParamValue::FloatList(values)
+}
+
+fn parse_text_list(text: &str) -> ParamValue {
+    let values = list_elements(text).into_iter().map(unquote).collect();
+    ParamValue::TextList(values)
 }
 
 fn word_meta(meta: &BTreeMap<String, MetaValue>, key: &str) -> Option<String> {

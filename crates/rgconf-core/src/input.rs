@@ -761,8 +761,50 @@ fn toml_scalar(value: &Toml) -> ParamValue {
         Toml::Integer(number) => ParamValue::Int(*number),
         Toml::Float(number) => ParamValue::Float(*number),
         Toml::String(text) => parse_scalar(text),
+        Toml::Array(items) => toml_array(items),
         other => ParamValue::Text(other.to_string()),
     }
+}
+
+fn toml_array(items: &[Toml]) -> ParamValue {
+    if items.iter().all(|item| matches!(item, Toml::Integer(_))) {
+        return ParamValue::IntList(
+            items
+                .iter()
+                .filter_map(|item| match item {
+                    Toml::Integer(number) => Some(*number),
+                    _ => None,
+                })
+                .collect(),
+        );
+    }
+    if items
+        .iter()
+        .all(|item| matches!(item, Toml::Float(_) | Toml::Integer(_)))
+    {
+        return ParamValue::FloatList(
+            items
+                .iter()
+                .filter_map(|item| match item {
+                    Toml::Float(number) => Some(*number),
+                    Toml::Integer(number) => Some(*number as f64),
+                    _ => None,
+                })
+                .collect(),
+        );
+    }
+    if items.iter().all(|item| matches!(item, Toml::String(_))) {
+        return ParamValue::TextList(
+            items
+                .iter()
+                .filter_map(|item| match item {
+                    Toml::String(text) => Some(text.clone()),
+                    _ => None,
+                })
+                .collect(),
+        );
+    }
+    ParamValue::Text(Toml::Array(items.to_vec()).to_string())
 }
 
 fn json_scalar(value: &Json) -> ParamValue {
@@ -778,8 +820,27 @@ fn json_scalar(value: &Json) -> ParamValue {
             }
         }
         Json::String(text) => parse_scalar(text),
+        Json::Array(items) => json_array(items),
         other => ParamValue::Text(other.to_string()),
     }
+}
+
+fn json_array(items: &[Json]) -> ParamValue {
+    if items.iter().all(|item| item.is_i64()) {
+        return ParamValue::IntList(items.iter().filter_map(Json::as_i64).collect());
+    }
+    if items.iter().all(|item| item.is_number()) {
+        return ParamValue::FloatList(items.iter().filter_map(Json::as_f64).collect());
+    }
+    if items.iter().all(|item| item.is_string()) {
+        return ParamValue::TextList(
+            items
+                .iter()
+                .filter_map(|item| item.as_str().map(ToOwned::to_owned))
+                .collect(),
+        );
+    }
+    ParamValue::Text(Json::Array(items.to_vec()).to_string())
 }
 
 fn line_of_key(text: &str, key: &str) -> u32 {

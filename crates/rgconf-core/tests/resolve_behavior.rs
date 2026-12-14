@@ -1396,3 +1396,372 @@ fn eon_potential_names_stay_scoped_to_the_selector() {
         .and_then(|()| unknown.resolve().map(|_| ()));
     assert!(token.is_err(), "unknown potential token accepted");
 }
+
+#[test]
+fn descriptor_companion_schema_registers_defaults_and_ordinals() {
+    let desc_schema = include_str!("../schema/descriptor.capnp");
+    assert!(desc_schema.contains("@0x9c4e7f2a8b1d3051;"));
+    for line in [
+        "  canonical @0 :Rg.RgConf;",
+        "  descriptor @1 :DescriptorConfig;",
+        "  pullback @2 :PullbackParams;",
+    ] {
+        assert!(desc_schema.contains(line), "missing {line}");
+    }
+
+    let band_schema = include_str!("../schema/band.capnp");
+    for line in [
+        "  growingStringFrontierTol @15 :Float64 = 0.1 $Common.mutability(mutableLive);",
+        "  metric @16 :BandMetricConfig;",
+        "  growingStringFrontierTol @15 :Common.OptFloat64;",
+        "  metric @16 :BandMetricPatch;",
+    ] {
+        assert!(band_schema.contains(line), "missing {line}");
+    }
+
+    let cat = catalog().expect("catalog");
+    assert!(cat.get("canonical").is_none());
+    assert!(cat.get("canonical.runtime.job").is_none());
+
+    for (key, expected) in [
+        ("descriptor.family", ParamValue::Text("soap".into())),
+        ("descriptor.aggregation", ParamValue::Text("perAtom".into())),
+        ("descriptor.normalization", ParamValue::Text("none".into())),
+        ("descriptor.soap.cutoffAngstrom", ParamValue::Float(4.0)),
+        (
+            "descriptor.soap.smoothingWidthAngstrom",
+            ParamValue::Float(0.5),
+        ),
+        (
+            "descriptor.soap.gaussianWidthAngstrom",
+            ParamValue::Float(0.3),
+        ),
+        ("descriptor.soap.maxRadial", ParamValue::Uint(6)),
+        ("descriptor.soap.maxAngular", ParamValue::Uint(4)),
+        (
+            "descriptor.soap.radialBasis",
+            ParamValue::Text("gto".into()),
+        ),
+        (
+            "descriptor.soap.smoothing",
+            ParamValue::Text("shiftedCosine".into()),
+        ),
+        ("descriptor.soap.includeL0", ParamValue::Bool(true)),
+        ("descriptor.soap.centerAtomWeight", ParamValue::Float(1.0)),
+        ("descriptor.soap.speciesResolved", ParamValue::Bool(true)),
+        ("descriptor.soap.autoScaleFromRnn", ParamValue::Bool(false)),
+        ("descriptor.soap.autoCutoffFactor", ParamValue::Float(1.35)),
+        (
+            "descriptor.soap.autoGaussianFactor",
+            ParamValue::Float(0.12),
+        ),
+        (
+            "descriptor.soap.autoSmoothingFactor",
+            ParamValue::Float(0.15),
+        ),
+        ("descriptor.ace.cutoffAngstrom", ParamValue::Float(4.0)),
+        (
+            "descriptor.ace.smoothingWidthAngstrom",
+            ParamValue::Float(0.5),
+        ),
+        ("descriptor.ace.maxRadial", ParamValue::Uint(6)),
+        ("descriptor.ace.maxAngular", ParamValue::Uint(4)),
+        ("descriptor.ace.correlationOrder", ParamValue::Uint(3)),
+        ("descriptor.ace.speciesResolved", ParamValue::Bool(true)),
+        ("descriptor.pair.cutoffAngstrom", ParamValue::Float(6.0)),
+        ("descriptor.pair.morseAlpha", ParamValue::Float(1.7)),
+        ("descriptor.pair.morseBeta", ParamValue::Float(0.01)),
+        (
+            "descriptor.pair.includeMovingFrozen",
+            ParamValue::Bool(true),
+        ),
+        (
+            "descriptor.steinhardt.cutoffAngstrom",
+            ParamValue::Float(3.5),
+        ),
+        (
+            "descriptor.steinhardt.lValues",
+            ParamValue::IntList(vec![4, 6, 8]),
+        ),
+        (
+            "descriptor.steinhardt.voronoiWeighted",
+            ParamValue::Bool(false),
+        ),
+        ("descriptor.steinhardt.averagedQbar", ParamValue::Bool(true)),
+        ("pullback.tikhonovDamping", ParamValue::Float(0.01)),
+        ("pullback.maxCartMoveAngstrom", ParamValue::Float(0.05)),
+        ("pullback.removeTranslation", ParamValue::Bool(true)),
+        ("pullback.maxGnIterations", ParamValue::Uint(20)),
+        ("pullback.residualTol", ParamValue::Float(0.0001)),
+        ("band.metric.kind", ParamValue::Text("euclidean".into())),
+        ("band.metric.tikhonovDamping", ParamValue::Float(0.01)),
+        (
+            "band.metric.projectTangentToManifold",
+            ParamValue::Bool(true),
+        ),
+        (
+            "band.metric.geodesicDescriptorInit",
+            ParamValue::Bool(false),
+        ),
+        ("band.metric.maxCartMoveAngstrom", ParamValue::Float(0.05)),
+    ] {
+        let spec = cat
+            .get(key)
+            .unwrap_or_else(|| panic!("catalog missing {key}"));
+        assert_eq!(spec.default_value, expected, "{key}");
+    }
+
+    assert_eq!(
+        cat.get("descriptor.family").expect("family").kind,
+        ScalarKind::Enum(vec![
+            "soap".into(),
+            "aceNu3".into(),
+            "inverseDistance".into(),
+            "morsePair".into(),
+            "steinhardt".into(),
+            "universalComposite".into(),
+            "externalProvider".into(),
+        ])
+    );
+    assert_eq!(
+        cat.get("band.metric.kind").expect("metric.kind").kind,
+        ScalarKind::Enum(vec![
+            "euclidean".into(),
+            "massWeighted".into(),
+            "descriptorRiemannian".into(),
+            "descriptorSpaceOptimizer".into(),
+        ])
+    );
+}
+
+#[test]
+fn soap_neb_ini_resolves_descriptor_and_band_metric_aliases() {
+    let ini = "\
+[SOAP NEB]
+soap_neb_mode = descriptor_riemannian
+cutoff_radius = 4.8
+smoothing_width = 0.6
+density_width = 0.25
+max_radial = 8
+max_angular = 6
+tikhonov_lambda = 0.02
+max_move = 0.08
+project_tangent_to_manifold = false
+geodesic_descriptor_init = true
+";
+    let mut resolver = Resolver::new(Profile::EonLegacyIni);
+    resolver
+        .merge_ini(ConfigLayer::JobConfigFile, ini, "soap_neb.ini")
+        .unwrap();
+    let resolution = resolver.resolve().unwrap();
+    assert_eq!(
+        field(&resolution, "band.metric.kind").value.to_string(),
+        "descriptorRiemannian"
+    );
+    assert_eq!(
+        field(&resolution, "band.metric.tikhonovDamping").value,
+        ParamValue::Float(0.02)
+    );
+    assert_eq!(
+        field(&resolution, "band.metric.maxCartMoveAngstrom").value,
+        ParamValue::Float(0.08)
+    );
+    assert_eq!(
+        field(&resolution, "band.metric.projectTangentToManifold").value,
+        ParamValue::Bool(false)
+    );
+    assert_eq!(
+        field(&resolution, "band.metric.geodesicDescriptorInit").value,
+        ParamValue::Bool(true)
+    );
+    assert_eq!(
+        field(&resolution, "descriptor.soap.cutoffAngstrom").value,
+        ParamValue::Float(4.8)
+    );
+    assert_eq!(
+        field(&resolution, "descriptor.soap.smoothingWidthAngstrom").value,
+        ParamValue::Float(0.6)
+    );
+    assert_eq!(
+        field(&resolution, "descriptor.soap.gaussianWidthAngstrom").value,
+        ParamValue::Float(0.25)
+    );
+    assert_eq!(
+        field(&resolution, "descriptor.soap.maxRadial").value,
+        ParamValue::Uint(8)
+    );
+    assert_eq!(
+        field(&resolution, "descriptor.soap.maxAngular").value,
+        ParamValue::Uint(6)
+    );
+}
+
+#[test]
+fn descriptor_toml_aliases_resolve_across_consumer_sections() {
+    let amsel = "\
+[soap]
+cutoff = 5.2
+gaussian_width = 0.35
+radial_basis = \"spherical_bessel\"
+smoothing = \"polynomial_c2\"
+auto_scale_from_rnn = true
+";
+    let mut resolver = Resolver::new(Profile::RgconfCanonical);
+    resolver
+        .merge_toml(ConfigLayer::JobConfigFile, amsel, "amsel.toml")
+        .unwrap();
+    let res = resolver.resolve().unwrap();
+    assert_eq!(
+        field(&res, "descriptor.soap.cutoffAngstrom").value,
+        ParamValue::Float(5.2)
+    );
+    assert_eq!(
+        field(&res, "descriptor.soap.gaussianWidthAngstrom").value,
+        ParamValue::Float(0.35)
+    );
+    assert_eq!(
+        field(&res, "descriptor.soap.radialBasis").value,
+        ParamValue::Text("sphericalBessel".into())
+    );
+    assert_eq!(
+        field(&res, "descriptor.soap.smoothing").value,
+        ParamValue::Text("polynomialC2".into())
+    );
+    assert_eq!(
+        field(&res, "descriptor.soap.autoScaleFromRnn").value,
+        ParamValue::Bool(true)
+    );
+
+    let anneal = "\
+[descriptor]
+family = \"steinhardt\"
+aggregation = \"species_mean\"
+normalization = \"contractive_l2\"
+
+[descriptor.soap]
+cutoff_angstrom = 4.5
+max_radial = 7
+
+[descriptor.steinhardt]
+cutoff_angstrom = 3.2
+l_values = [4, 6]
+voronoi_weighted = true
+
+[descriptor.pullback]
+tikhonov_damping = 0.03
+max_gn_iterations = 35
+";
+    let mut resolver = Resolver::new(Profile::RgconfCanonical);
+    resolver
+        .merge_toml(ConfigLayer::JobConfigFile, anneal, "anneal.toml")
+        .unwrap();
+    let res = resolver.resolve().unwrap();
+    assert_eq!(
+        field(&res, "descriptor.family").value,
+        ParamValue::Text("steinhardt".into())
+    );
+    assert_eq!(
+        field(&res, "descriptor.aggregation").value,
+        ParamValue::Text("speciesMean".into())
+    );
+    assert_eq!(
+        field(&res, "descriptor.normalization").value,
+        ParamValue::Text("contractiveL2".into())
+    );
+    assert_eq!(
+        field(&res, "descriptor.soap.cutoffAngstrom").value,
+        ParamValue::Float(4.5)
+    );
+    assert_eq!(
+        field(&res, "descriptor.steinhardt.lValues").value,
+        ParamValue::IntList(vec![4, 6])
+    );
+    assert_eq!(
+        field(&res, "descriptor.steinhardt.voronoiWeighted").value,
+        ParamValue::Bool(true)
+    );
+    assert_eq!(
+        field(&res, "pullback.tikhonovDamping").value,
+        ParamValue::Float(0.03)
+    );
+    assert_eq!(
+        field(&res, "pullback.maxGnIterations").value,
+        ParamValue::Uint(35)
+    );
+
+    let gpridge = "\
+[gp.descriptor]
+family = \"ace_nu3\"
+cutoff = 5.0
+max_radial = 5
+max_angular = 3
+";
+    let mut resolver = Resolver::new(Profile::GpridgePaper);
+    resolver
+        .merge_toml(ConfigLayer::JobConfigFile, gpridge, "gpridge.toml")
+        .unwrap();
+    let res = resolver.resolve().unwrap();
+    assert_eq!(
+        field(&res, "descriptor.family").value,
+        ParamValue::Text("aceNu3".into())
+    );
+    assert_eq!(
+        field(&res, "descriptor.soap.cutoffAngstrom").value,
+        ParamValue::Float(5.0)
+    );
+    assert_eq!(
+        field(&res, "descriptor.soap.maxRadial").value,
+        ParamValue::Uint(5)
+    );
+    assert_eq!(
+        field(&res, "descriptor.soap.maxAngular").value,
+        ParamValue::Uint(3)
+    );
+}
+
+#[test]
+fn descriptor_and_band_metric_bounds_and_mutability() {
+    for bad in [
+        "[SOAP NEB]\ncutoff_radius = 0\n",
+        "[SOAP NEB]\nmax_radial = 0\n",
+        "[SOAP NEB]\ntikhonov_lambda = -0.1\n",
+        "[SOAP NEB]\nmax_move = 0\n",
+    ] {
+        let mut resolver = Resolver::new(Profile::EonLegacyIni);
+        resolver
+            .merge_ini(ConfigLayer::JobConfigFile, bad, "bad.ini")
+            .unwrap();
+        assert!(resolver.resolve().is_err(), "expected error for {bad}");
+    }
+
+    let mut resolution = resolved(Profile::RgconfCanonical);
+    assert!(apply_edit(
+        &mut resolution,
+        "band.metric.kind",
+        ParamValue::Text("descriptorRiemannian".into()),
+        EditOrigin::LiveCall,
+    )
+    .is_err());
+    apply_edit(
+        &mut resolution,
+        "band.metric.kind",
+        ParamValue::Text("descriptorRiemannian".into()),
+        EditOrigin::CheckpointRestart,
+    )
+    .unwrap();
+    assert_eq!(
+        field(&resolution, "band.metric.kind").value,
+        ParamValue::Text("descriptorRiemannian".into())
+    );
+    apply_edit(
+        &mut resolution,
+        "band.metric.tikhonovDamping",
+        ParamValue::Float(0.05),
+        EditOrigin::LiveCall,
+    )
+    .unwrap();
+    assert_eq!(
+        field(&resolution, "band.metric.tikhonovDamping").value,
+        ParamValue::Float(0.05)
+    );
+}
