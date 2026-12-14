@@ -9,7 +9,7 @@ Companion schema
 ================
 
 
-A compiled companion, such as ``gpridge.capnp``, imports ``rgconf.capnp`` and stores its extra fields beside ``canonical``. That is the typed form. The file id of the companion is its own. ``RgConf`` ordinals stay put.
+A compiled companion, such as ``descriptor.capnp`` (``RgDescConfig``) or ``gpridge.capnp``, imports ``rgconf.capnp`` and stores its extra fields beside ``canonical``. That is the typed form. The file id of the companion is its own. ``RgConf`` ordinals stay put. Enabling the ``capnp-wire`` Cargo feature compiles all bundled schemas into typed Rust modules (``rgconf::descriptor_capnp``, ``rgconf::band_capnp``, etc.), and the Meson installation exports ``schemadir`` in ``rgconf.pc`` for C++ and multi-language consumers.
 
 
 Namespaced keys

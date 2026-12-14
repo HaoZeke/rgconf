@@ -11,12 +11,16 @@ ABI, and Python bindings.
 
 ## Install
 
-Install the 0.2.1 CLI from crates.io and the matching Python binding from PyPI.
+Install the 0.3.0 CLI from crates.io and the matching Python binding from PyPI.
 
 ```console
-cargo install --locked rgconf-cli --version 0.2.1
-python -m pip install "rgconf==0.2.1"
+cargo install --locked rgconf-cli --version 0.3.0
+python -m pip install "rgconf==0.3.0"
 ```
+
+Enable the optional `capnp-wire` feature on the Rust `rgconf` crate to compile
+and re-export typed `capnp` Rust modules (including `rgconf::descriptor_capnp`
+for `RgDescConfig` binary wire exchange with `rgdesc`, `rgsaddle`, and `eOn`).
 
 For a development checkout, use `cargo install --locked --path crates/rgconf-cli`
 and `python -m pip install ./python` from the repository root. The Rust

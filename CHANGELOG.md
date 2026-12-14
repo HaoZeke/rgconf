@@ -2,6 +2,17 @@
 
 <!-- towncrier release notes start -->
 
+## [0.3.0] - 2026-12-14
+
+### Added
+
+- `crates/rgconf-core/schema/descriptor.capnp` companion schema (`RgDescConfig`, `DescriptorConfig`, `SoapParams`, `AceParams`, `PairParams`, `SteinhardtParams`, `PullbackParams`, and patch structs) with INI/TOML aliases for eOn `[SOAP NEB]`, `amsel`, `anneal`, and `gpridge`, leaving `RgConf` ordinals untouched.
+- `BandMetricConfig` and `BandMetricPatch` appended at ordinal 16 on `BandConfig` and `BandPatch` in `band.capnp` for descriptor-space Riemannian NEB (`kind`, `tikhonovLambda`, `projectTangentToManifold`, `geodesicDescriptorInit`, `maxMoveAngstrom`).
+- Optional `capnp-wire` Cargo feature on `rgconf` (`capnp` 0.20 + `capnpc` 0.20 via `build.rs`) compiling all 13 bundled `.capnp` schemas into typed Rust wire modules (`rgconf::descriptor_capnp`, `rgconf::band_capnp`, `rgconf::rgconf_capnp`, etc.).
+- Meson install now installs all `.capnp` schemas to `${datadir}/rgconf/schema` and exports `schemadir` in `rgconf.pc`.
+- `Capabilities.periodic` (`PeriodicSupport` at ordinal 21, default `unknown`) in `potential.capnp` (protocol minor 6).
+
+
 ## [0.2.1] - 2026-12-04
 
 ### Fixed

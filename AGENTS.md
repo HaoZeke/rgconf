@@ -69,7 +69,7 @@ A third party adds a parameter without taking a new ordinal on =RgConf=.
 
 * Companion schema
 
-A compiled companion, such as =gpridge.capnp=, imports =rgconf.capnp= and stores its extra fields beside =canonical=. That is the typed form. The file id of the companion is its own. =RgConf= ordinals stay put.
+A compiled companion, such as =descriptor.capnp= (=RgDescConfig=) or =gpridge.capnp=, imports =rgconf.capnp= and stores its extra fields beside =canonical=. That is the typed form. The file id of the companion is its own. =RgConf= ordinals stay put. Enabling the =capnp-wire= Cargo feature compiles all bundled schemas into typed Rust modules (=rgconf::descriptor_capnp=, =rgconf::band_capnp=, etc.), and the Meson installation exports =schemadir= in =rgconf.pc= for C++ and multi-language consumers.
 
 * Namespaced keys
 
@@ -173,7 +173,11 @@ default. Use =rgconf explain= to see the value selected for a particular run.
 
 * Public Rust types
 
-=RuntimeConfig=, =ConvergenceConfig=, =OptimizerConfig=, =LbfgsConfig=, =FireConfig=, =HandoffConfig=, =BandConfig=, =SpringConfig=, =ClimbingImageConfig=, =UnitSystem=, and =RgConf= are =#[non_exhaustive]=, implement =Default=, and expose =with_*= setters.
+=RuntimeConfig=, =ConvergenceConfig=, =OptimizerConfig=, =LbfgsConfig=, =FireConfig=, =HandoffConfig=, =BandConfig=, =SpringConfig=, =ClimbingImageConfig=, =UnitSystem=, and =RgConf= are =#[non_exhaustive]=, implement =Default=, and expose =with_*= setters. With =--features capnp-wire=, the crate also exposes generated Cap'n Proto wire modules (=rgconf::descriptor_capnp=, =rgconf::band_capnp=, =rgconf::rgconf_capnp=, and siblings) directly from the single-source schemas under =crates/rgconf-core/schema/=.
+
+* Descriptor companion schema and band metrics
+
+=descriptor.capnp= declares =RgDescConfig= (=canonical=, =descriptor=, =pullback=) covering SOAP, ACE (=aceNu3=), inverse-distance/Morse pair, Steinhardt order parameters, and descriptor-to-Cartesian pullback settings. =band.capnp= appends =BandConfig.metric= (@16) for descriptor-space Riemannian NEB metrics and tangent projection.
 
 * C ABI
 

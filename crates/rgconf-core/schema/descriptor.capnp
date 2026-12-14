@@ -243,6 +243,22 @@ struct SoapParams {
     applicability = "descriptor.soap.autoScaleFromRnn == true",
     doc = "Multiplier on r_nn when autoScaleFromRnn selects smoothingWidthAngstrom."
   );
+  offDiagonalSqrt2 @14 :Bool = true $Common.mutability(restartOnly) $Common.meta(
+    aliases = [
+      (format = "toml", section = "soap", key = "off_diagonal_sqrt2"),
+      (format = "toml", section = "descriptor.soap", key = "off_diagonal_sqrt2")
+    ],
+    cliFlags = ["--soap-off-diagonal-sqrt2"],
+    doc = "Multiply off-diagonal (n, n') power-spectrum pairs by sqrt(2) to preserve Euclidean inner products."
+  );
+  speciesVocab @15 :List(UInt32) = [] $Common.mutability(restartOnly) $Common.meta(
+    aliases = [
+      (format = "toml", section = "soap", key = "species_vocab"),
+      (format = "toml", section = "descriptor.soap", key = "species_vocab")
+    ],
+    cliFlags = ["--soap-species-vocab"],
+    doc = "Sorted atomic numbers defining the fixed SOAP species channel vocabulary (empty infers from system)."
+  );
 }
 
 struct SoapPatch {
@@ -308,6 +324,29 @@ struct AceParams {
     cliFlags = ["--ace-species-resolved"],
     doc = "Resolve ACE cluster basis channels by chemical species."
   );
+  gaussianWidthAngstrom @6 :Float64 = 0.35 $Common.mutability(betweenStepsWithHook) $Common.meta(
+    dimension = length,
+    unit = angstrom,
+    bounds = (hasMinExclusive = true, minExclusive = 0.0),
+    aliases = [(format = "toml", section = "descriptor.ace", key = "gaussian_width_angstrom")],
+    cliFlags = ["--ace-gaussian-width"],
+    doc = "Gaussian width sigma for ACE radial expansion in Angstrom."
+  );
+  radialBasis @7 :RadialBasisKind = gto $Common.mutability(restartOnly) $Common.meta(
+    aliases = [(format = "toml", section = "descriptor.ace", key = "radial_basis")],
+    cliFlags = ["--ace-radial-basis"],
+    doc = "Radial basis family for ACE."
+  );
+  smoothing @8 :CutoffSmoothingKind = shiftedCosine $Common.mutability(betweenStepsWithHook) $Common.meta(
+    aliases = [(format = "toml", section = "descriptor.ace", key = "smoothing")],
+    cliFlags = ["--ace-smoothing"],
+    doc = "Cutoff taper envelope for ACE."
+  );
+  speciesVocab @9 :List(UInt32) = [] $Common.mutability(restartOnly) $Common.meta(
+    aliases = [(format = "toml", section = "descriptor.ace", key = "species_vocab")],
+    cliFlags = ["--ace-species-vocab"],
+    doc = "Sorted atomic numbers defining the fixed ACE species channel vocabulary."
+  );
 }
 
 struct AcePatch {
@@ -349,6 +388,22 @@ struct PairParams {
     cliFlags = ["--pair-include-moving-frozen"],
     doc = "Include pairs connecting one mobile atom and one frozen atom."
   );
+  eps @4 :Float64 = 1e-12 $Common.mutability(betweenStepsWithHook) $Common.meta(
+    dimension = dimensionless,
+    unit = none,
+    bounds = (hasMinInclusive = true, minInclusive = 0.0),
+    aliases = [(format = "toml", section = "descriptor.pair", key = "eps")],
+    cliFlags = ["--pair-eps"],
+    doc = "Regularization epsilon in inverse-distance 1 / sqrt(r^2 + eps)."
+  );
+  rEqAngstrom @5 :Float64 = 1.5 $Common.mutability(betweenStepsWithHook) $Common.meta(
+    dimension = length,
+    unit = angstrom,
+    bounds = (hasMinExclusive = true, minExclusive = 0.0),
+    aliases = [(format = "toml", section = "descriptor.pair", key = "r_eq_angstrom")],
+    cliFlags = ["--pair-r-eq"],
+    doc = "Reference equilibrium distance r_e for Morse pair coordinates in Angstrom."
+  );
 }
 
 struct PairPatch {
@@ -381,6 +436,27 @@ struct SteinhardtParams {
     aliases = [(format = "toml", section = "descriptor.steinhardt", key = "averaged_qbar")],
     cliFlags = ["--steinhardt-averaged-qbar"],
     doc = "Compute locally averaged Lechner-Dellago q_bar_l invariants."
+  );
+  smoothing @4 :CutoffSmoothingKind = shiftedCosine $Common.mutability(betweenStepsWithHook) $Common.meta(
+    aliases = [(format = "toml", section = "descriptor.steinhardt", key = "smoothing")],
+    cliFlags = ["--steinhardt-smoothing"],
+    doc = "Cutoff taper envelope for smooth Steinhardt bond weights."
+  );
+  smoothingWidthAngstrom @5 :Float64 = 0.5 $Common.mutability(betweenStepsWithHook) $Common.meta(
+    dimension = length,
+    unit = angstrom,
+    bounds = (hasMinInclusive = true, minInclusive = 0.0),
+    aliases = [(format = "toml", section = "descriptor.steinhardt", key = "smoothing_width_angstrom")],
+    cliFlags = ["--steinhardt-smoothing-width"],
+    doc = "Cutoff taper width for smooth Steinhardt weights in Angstrom."
+  );
+  normEps @6 :Float64 = 1e-12 $Common.mutability(betweenStepsWithHook) $Common.meta(
+    dimension = dimensionless,
+    unit = none,
+    bounds = (hasMinInclusive = true, minInclusive = 0.0),
+    aliases = [(format = "toml", section = "descriptor.steinhardt", key = "norm_eps")],
+    cliFlags = ["--steinhardt-norm-eps"],
+    doc = "Smooth norm floor epsilon for differentiable Steinhardt q_l."
   );
 }
 
@@ -428,6 +504,14 @@ struct PullbackParams {
     aliases = [(format = "toml", section = "descriptor.pullback", key = "residual_tol")],
     cliFlags = ["--pullback-residual-tol"],
     doc = "Stopping tolerance on the descriptor-space residual norm."
+  );
+  lengthScaleAngstrom @5 :Float64 = 1.0 $Common.mutability(mutableLive) $Common.meta(
+    dimension = length,
+    unit = angstrom,
+    bounds = (hasMinExclusive = true, minExclusive = 0.0),
+    aliases = [(format = "toml", section = "descriptor.pullback", key = "length_scale_angstrom")],
+    cliFlags = ["--pullback-length-scale"],
+    doc = "Canonical length scale normalizing trust-region steps in Angstrom."
   );
 }
 

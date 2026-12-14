@@ -1,7 +1,85 @@
 // Copyright 2023--present rgconf developers
 
-#![forbid(unsafe_code)]
+#![cfg_attr(not(feature = "capnp-wire"), forbid(unsafe_code))]
 #![allow(clippy::manual_unwrap_or, clippy::manual_unwrap_or_default)]
+
+#[cfg(feature = "capnp-wire")]
+#[allow(dead_code, unused_imports, unused_parens, clippy::all)]
+pub mod common_capnp {
+    include!(concat!(env!("OUT_DIR"), "/common_capnp.rs"));
+}
+
+#[cfg(feature = "capnp-wire")]
+#[allow(dead_code, unused_imports, unused_parens, clippy::all)]
+pub mod convergence_capnp {
+    include!(concat!(env!("OUT_DIR"), "/convergence_capnp.rs"));
+}
+
+#[cfg(feature = "capnp-wire")]
+#[allow(dead_code, unused_imports, unused_parens, clippy::all)]
+pub mod optimizer_capnp {
+    include!(concat!(env!("OUT_DIR"), "/optimizer_capnp.rs"));
+}
+
+#[cfg(feature = "capnp-wire")]
+#[allow(dead_code, unused_imports, unused_parens, clippy::all)]
+pub mod refine_capnp {
+    include!(concat!(env!("OUT_DIR"), "/refine_capnp.rs"));
+}
+
+#[cfg(feature = "capnp-wire")]
+#[allow(dead_code, unused_imports, unused_parens, clippy::all)]
+pub mod band_capnp {
+    include!(concat!(env!("OUT_DIR"), "/band_capnp.rs"));
+}
+
+#[cfg(feature = "capnp-wire")]
+#[allow(dead_code, unused_imports, unused_parens, clippy::all)]
+pub mod minmode_capnp {
+    include!(concat!(env!("OUT_DIR"), "/minmode_capnp.rs"));
+}
+
+#[cfg(feature = "capnp-wire")]
+#[allow(dead_code, unused_imports, unused_parens, clippy::all)]
+pub mod surrogate_capnp {
+    include!(concat!(env!("OUT_DIR"), "/surrogate_capnp.rs"));
+}
+
+#[cfg(feature = "capnp-wire")]
+#[allow(dead_code, unused_imports, unused_parens, clippy::all)]
+pub mod potential_capnp {
+    include!(concat!(env!("OUT_DIR"), "/potential_capnp.rs"));
+}
+
+#[cfg(feature = "capnp-wire")]
+#[allow(dead_code, unused_imports, unused_parens, clippy::all)]
+pub mod dynamics_capnp {
+    include!(concat!(env!("OUT_DIR"), "/dynamics_capnp.rs"));
+}
+
+#[cfg(feature = "capnp-wire")]
+#[allow(dead_code, unused_imports, unused_parens, clippy::all)]
+pub mod rate_capnp {
+    include!(concat!(env!("OUT_DIR"), "/rate_capnp.rs"));
+}
+
+#[cfg(feature = "capnp-wire")]
+#[allow(dead_code, unused_imports, unused_parens, clippy::all)]
+pub mod provenance_capnp {
+    include!(concat!(env!("OUT_DIR"), "/provenance_capnp.rs"));
+}
+
+#[cfg(feature = "capnp-wire")]
+#[allow(dead_code, unused_imports, unused_parens, clippy::all)]
+pub mod rgconf_capnp {
+    include!(concat!(env!("OUT_DIR"), "/rgconf_capnp.rs"));
+}
+
+#[cfg(feature = "capnp-wire")]
+#[allow(dead_code, unused_imports, unused_parens, clippy::all)]
+pub mod descriptor_capnp {
+    include!(concat!(env!("OUT_DIR"), "/descriptor_capnp.rs"));
+}
 
 /// Packed C ABI version, with the major, minor, and patch bytes in descending order.
 pub const ABI_VERSION: u32 = 0x00_01_00;

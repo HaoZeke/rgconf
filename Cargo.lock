@@ -51,6 +51,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "capnp"
+version = "0.20.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "053b81915c2ce1629b8fb964f578b18cb39b23ef9d5b24120d0dfc959569a1d9"
+dependencies = [
+ "embedded-io",
+]
+
+[[package]]
+name = "capnpc"
+version = "0.20.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1aa3d5f01e69ed11656d2c7c47bf34327ea9bfb5c85c7de787fcd7b6c5e45b61"
+dependencies = [
+ "capnp",
+]
+
+[[package]]
 name = "cfg-if"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -152,6 +170,12 @@ dependencies = [
  "subtle",
  "zeroize",
 ]
+
+[[package]]
+name = "embedded-io"
+version = "0.6.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "edd0f118536f44f5ccd48bcb8b111bdc3de888b58c74639dfb034a357d0f206d"
 
 [[package]]
 name = "equivalent"
@@ -542,8 +566,10 @@ dependencies = [
 
 [[package]]
 name = "rgconf"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
+ "capnp",
+ "capnpc",
  "ed25519-dalek",
  "proptest",
  "rfc9162",
@@ -555,21 +581,21 @@ dependencies = [
 
 [[package]]
 name = "rgconf-c-abi"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "rgconf",
 ]
 
 [[package]]
 name = "rgconf-cli"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "rgconf",
 ]
 
 [[package]]
 name = "rgconf-python"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "pyo3",
  "rgconf",
